@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Furla Intelligence Hub</title>
+<meta name="claude:search" content="Protótipo funcional de um hub de operação com CRM, em preto e verde floresta. Reúne visão executiva, oportunidades em Kanban, programa de ligações, produção de conteúdo, contatos, métricas, agenda, administrativo, permissões e roteiro de implantação. Os dados são de demonstração e as integrações aparecem como conexões previstas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plano: mundo único escuro. Preto como base, verde floresta como acento, serifa só em títulos.
+   Layout: barra lateral fixa + área de trabalho; no celular a barra vira gaveta. */
+:root{
+  color-scheme:dark;
+  --bg:#080A09; --surface:#101412; --surface2:#161B18; --line:#232B26; --line2:#2E3832;
+  --text:#E9EFEA; --muted:#8C9C93; --green:#2F7D55; --green-deep:#1B4A33; --green-text:#86CFA6;
+  --warn:#D9A441; --crit:#DB6B5E; --info:#86AEDB;
+  --display:"Instrument Serif",Georgia,"Times New Roman",serif;
+  --body:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance;letter-spacing:.005em}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--green-text);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.app{display:grid;grid-template-columns:236px 1fr;height:100%}
+.side{background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.brand{padding:24px 20px 20px;border-bottom:1px solid var(--line)}
+.brand b{font:400 23px/1.1 var(--display);display:block}
+.brand span{font-size:12px;color:var(--muted)}
+.nav{padding:12px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-weight:500}
+.nav a:hover{background:var(--surface2);color:var(--text)}
+.nav a.on{background:var(--green-deep);color:#fff}
+.nav a i{font-style:normal;font-size:13px;color:var(--warn);font-variant-numeric:tabular-nums}
+.nav a.on i{color:var(--text)}
+.n{font-weight:500;font-variant-numeric:tabular-nums;color:var(--muted);min-width:24px;text-align:right}
+.n.ok{color:var(--green-text)}.n.warn{color:var(--warn)}.n.crit{color:var(--crit)}
+.navlabel{font-size:12px;color:var(--muted);padding:24px 12px 8px}
+.sidefoot{padding:16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.sidefoot button{margin-top:8px}
+
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.top{display:flex;gap:12px;align-items:center;padding:12px 32px;border-bottom:1px solid var(--line);background:var(--bg);flex-wrap:wrap}
+.top .grow{flex:1;min-width:0}
+.demo{font-size:12px;color:var(--warn);border:1px solid rgba(217,164,65,.4);border-radius:20px;padding:3px 10px;white-space:nowrap}
+.menu{display:none}
+.view{flex:1;overflow:auto;padding:32px 32px 64px}
+.wrap{max-width:1240px;margin:0 auto}
+.head{display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:24px}
+.head h1{font-size:38px;line-height:1.05}
+.head p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+
+.btn{background:var(--surface2);border:1px solid var(--line2);border-radius:8px;padding:8px 16px;cursor:pointer;font-weight:500;font-size:14px}
+.btn:hover{border-color:var(--green)}
+a.btn{color:var(--text);text-decoration:none;display:inline-block}
+.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.btn.pri:hover{background:#368e61}
+.btn.ghost{background:transparent}
+.btn.sm{padding:4px 12px;font-size:13px}
+.btn.danger:hover{border-color:var(--crit);color:var(--crit)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+select,input[type=text],input[type=date],input[type=time],input[type=number],textarea{background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;width:100%}
+select.inline{width:auto}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g21{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+.card h2{font-size:23px;margin-bottom:12px}
+.card h3{font-size:19px}
+.kpi b{font:400 34px/1 var(--display);display:block;font-variant-numeric:tabular-nums}
+.kpi .lab{font-size:13px;color:var(--muted);margin-bottom:8px}
+.kpi .delta{font-size:13px;color:var(--green-text);margin-top:6px}
+.src{font-size:12px;color:var(--muted);margin-top:12px;padding-top:8px;border-top:1px dashed var(--line2)}
+.pill{display:inline-block;font-size:12px;font-weight:500;border-radius:20px;padding:2px 10px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+.pill.ok{color:var(--green-text);border-color:rgba(134,207,166,.4)}
+.pill.warn{color:var(--warn);border-color:rgba(217,164,65,.45)}
+.pill.crit{color:var(--crit);border-color:rgba(219,107,94,.5)}
+.pill.info{color:var(--info);border-color:rgba(134,174,219,.45)}
+.muted{color:var(--muted)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.stack{display:flex;flex-direction:column;gap:10px}
+.item{border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--surface2)}
+.item.attn{border-left:3px solid var(--warn)}
+.item.late{border-left:3px solid var(--crit)}
+.item b{font-weight:600}
+.clickable{cursor:pointer}
+.clickable:hover{border-color:var(--green)}
+
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:13px;color:var(--muted);font-weight:500;padding:8px 12px;border-bottom:1px solid var(--line2);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.clickable:hover td{background:var(--surface2)}
+
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px}
+.col{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:260px;display:flex;flex-direction:column;gap:8px}
+.col.over{border-color:var(--green)}
+.col header{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-weight:500;padding:4px 4px 8px}
+.kcard{background:var(--surface2);border:1px solid var(--line2);border-radius:10px;padding:10px 12px;cursor:grab}
+.kcard:hover{border-color:var(--green)}
+.kcard b{display:block;font-weight:600;line-height:1.3;margin-bottom:6px}
+.kcard small{color:var(--muted);display:block}
+
+.steps{display:flex;gap:4px;margin-top:6px}
+.steps span{height:5px;flex:1;border-radius:3px;background:var(--line2)}
+.steps span.d{background:var(--green)}
+.bar{height:8px;background:var(--line);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green)}
+.tree{font:13px/1.9 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted);white-space:pre;overflow-x:auto}
+.tree b{color:var(--text);font-weight:500}
+
+.drawer{position:fixed;inset:0 0 0 auto;width:min(480px,100%);background:var(--surface);border-left:1px solid var(--line2);transform:translateX(102%);transition:transform .22s ease;z-index:30;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer header{padding:20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.drawer header h2{font-size:26px;line-height:1.1}
+.drawer .body{padding:20px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:16px}
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.shade.open{opacity:1;pointer-events:auto}
+.dl{display:grid;grid-template-columns:120px 1fr;gap:8px 12px;font-size:14px;margin:0}
+.dl dt{color:var(--muted)}
+.dl dd{margin:0}
+.hist{border-left:2px solid var(--line2);padding-left:12px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.hist time{color:var(--muted);font-size:12px;display:block}
+.modal{position:fixed;inset:0;display:none;place-items:center;z-index:40;padding:16px}
+.modal.open{display:grid}
+.modal .box{background:var(--surface);border:1px solid var(--line2);border-radius:14px;padding:24px;width:min(560px,100%);max-height:90vh;overflow:auto}
+.modal h2{font-size:28px;margin-bottom:14px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form .full{grid-column:1/-1}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--green-deep);border:1px solid var(--green);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;z-index:50;max-width:calc(100% - 32px);font-weight:500}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{background:transparent;border:1px solid var(--line2);border-radius:20px;padding:6px 16px;cursor:pointer;color:var(--muted);font-weight:500;font-size:14px}
+.tabs button.on{background:var(--green-deep);border-color:var(--green);color:#fff}
+.chk{width:18px;height:18px;accent-color:var(--green)}
+.phase{border-left:3px solid var(--green);padding-left:16px}
+.phase.next{border-color:var(--line2)}
+
+@media (max-width:1000px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3,.g21{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  .side{position:fixed;inset:0 auto 0 0;width:260px;transform:translateX(-102%);transition:transform .22s;z-index:35}
+  .side.open{transform:none}
+  .menu{display:inline-block}
+  .top{padding:10px 16px}.view{padding:20px 16px 60px}
+  #crumb,.top label{display:none}.top .demo{margin-right:auto}
+  .head h1{font-size:30px}
+  .g2,.g4{grid-template-columns:1fr}
+  .form{grid-template-columns:1fr}
+  .dl{grid-template-columns:100px 1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand"><span>Intelligence Hub</span><b>Furla</b></div>
+    <nav class="nav" id="nav" aria-label="Módulos"></nav>
+    <div class="sidefoot">
+      Ambiente de demonstração. Os dados são fictícios e as integrações estão indicadas como conexões previstas.
+      <div><button class="btn sm ghost" data-a="reset" id="btn-reset">Restaurar demonstração</button></div>
+    </div>
+  </aside>
+  <div class="main">
+    <div class="top">
+      <button class="btn sm menu" data-a="menu" id="btn-menu" aria-label="Abrir menu">Menu</button>
+      <div class="grow muted" id="crumb">Semana de 14 a 20 de dezembro de 2026</div>
+      <span class="demo">Dados de demonstração</span>
+      <label for="perfil" style="margin:0">Ver como</label>
+      <select id="perfil" class="inline" aria-label="Perfil de acesso">
+        <option value="rafael">Rafael · Decisor</option>
+        <option value="caio">Caio · Coordenação</option>
+        <option value="nayara">Nayara · Administrativo</option>
+        <option value="editor">Editor de cortes</option>
+      </select>
+    </div>
+    <main class="view" id="view"><div class="wrap"><div class="head"><div><h1>Furla Intelligence Hub</h1><p>Carregando a demonstração.</p></div></div></div></main>
+  </div>
+</div>
+<div class="shade" id="shade" data-a="close"></div>
+<aside class="drawer" id="drawer" aria-label="Ficha"></aside>
+<div class="modal" id="modal"><div class="box" id="modalbox"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+'use strict';
+var KEY='fih-demo-v1';
+var VIEWS=[
+ ['visao','Visão executiva'],['oportunidades','Oportunidades'],['ligacoes','Programa de ligações'],
+ ['producao','Produção'],['contatos','Contatos'],['metricas','Métricas'],['agenda','Agenda'],
+ ['administrativo','Administrativo'],['equipe','Equipe e permissões'],['implantacao','Roteiro de implantação']
+];
+var PERFIS={rafael:'Rafael',caio:'Caio',nayara:'Nayara',editor:'Editor de cortes'};
+var ETAPAS=['Recebido','Qualificação','Decisão do Furla','Aprovado','Proposta e contrato','Concluído','Recusado'];
+var LIG=['Inscrito','Triagem','Horário confirmado','Gravado','Em edição','Publicado'];
+var PECA=['Bruto recebido','Em edição','Aguardando aprovação','Aprovado','Agendado','Publicado'];
+var DIAS=['Seg 14','Ter 15','Qua 16','Qui 17','Sex 18','Sáb 19','Dom 20'];
+
+function seed(){return {
+ perfil:'rafael',
+ perms:{
+  rafael:['visao','oportunidades','metricas','agenda','implantacao'],
+  caio:VIEWS.map(function(v){return v[0]}),
+  nayara:['visao','agenda','contatos','administrativo','equipe'],
+  editor:['producao','agenda']
+ },
+ ops:[
+  {id:'OP-031',titulo:'Palestra de abertura do Fórum Capital Sul',tipo:'Palestra',org:'Fórum Capital Sul',contato:'Marina Teles',origem:'E-mail',data:'2027-03-12',tema:'Relacionamento e confiança no mercado financeiro',publico:'800 pessoas, assessores e gestores',valor:45000,etapa:2,prazo:'2026-12-17',faltam:[],hist:[{q:'Caio',t:'Seg 14, 10:12',x:'Convite registrado a partir do e-mail.'},{q:'Caio',t:'Ter 15, 09:40',x:'Agenda verificada: data livre. Enviado para decisão.'}]},
+  {id:'OP-032',titulo:'Parceria de conteúdo com o Instituto Meridiano',tipo:'Parceria',org:'Instituto Meridiano',contato:'Paulo Arantes',origem:'Direct do Instagram',data:'2027-02-03',tema:'Série de 4 vídeos sobre educação financeira',publico:'Estudantes e jovens profissionais',valor:28000,etapa:2,prazo:'2026-12-18',faltam:[],hist:[{q:'Caio',t:'Seg 14, 16:05',x:'Proposta recebida por direct e confirmada por e-mail.'}]},
+  {id:'OP-033',titulo:'Entrevista para a Revista Patrimônio',tipo:'Imprensa',org:'Revista Patrimônio',contato:'Lúcia Brandão',origem:'E-mail',data:'2026-12-22',tema:'Perspectivas para 2027',publico:'Leitores de finanças pessoais',valor:0,etapa:1,prazo:'2026-12-16',faltam:['Formato da entrevista','Prazo de fechamento'],hist:[{q:'Caio',t:'Ter 15, 11:20',x:'Pedido registrado. Aguardando formato e prazo.'}]},
+  {id:'OP-034',titulo:'Painel no Encontro de Investidores do Vale',tipo:'Palestra',org:'Associação de Investidores do Vale',contato:'Renato Dias',origem:'Formulário do site',data:'2027-04-08',tema:'A decidir',publico:'350 pessoas',valor:18000,etapa:0,prazo:'2026-12-19',faltam:['Tema','Orçamento confirmado'],hist:[{q:'Sistema',t:'Ter 15, 13:02',x:'Convite recebido pelo formulário do site, origem: página Palestras.'}]},
+  {id:'OP-029',titulo:'Mentoria para o time comercial da Alvorada Seguros',tipo:'Mentoria',org:'Alvorada Seguros',contato:'Beatriz Nunes',origem:'WhatsApp',data:'2027-01-20',tema:'Rotina de relacionamento com clientes',publico:'40 pessoas',valor:32000,etapa:4,prazo:'2026-12-18',faltam:[],hist:[{q:'Rafael',t:'Qui 10, 19:30',x:'Aprovado pelo celular.'},{q:'Caio',t:'Sex 11, 10:00',x:'Proposta enviada. Contrato em revisão.'}]},
+  {id:'OP-027',titulo:'Palestra no Congresso Horizonte',tipo:'Palestra',org:'Congresso Horizonte',contato:'Helena Prado',origem:'E-mail',data:'2027-02-25',tema:'Carreira no mercado financeiro',publico:'1.200 pessoas',valor:50000,etapa:3,prazo:'2026-12-21',faltam:[],hist:[{q:'Rafael',t:'Sex 11, 08:15',x:'Aprovado pelo celular.'}]},
+  {id:'OP-022',titulo:'Participação no podcast Conta Aberta',tipo:'Imprensa',org:'Conta Aberta',contato:'Diego Farias',origem:'Direct do Instagram',data:'2026-12-09',tema:'Trajetória',publico:'Ouvintes do podcast',valor:0,etapa:5,prazo:'',faltam:[],hist:[{q:'Caio',t:'Qua 09, 18:00',x:'Gravação realizada. Episódio publicado.'}]},
+  {id:'OP-025',titulo:'Ação publicitária com a corretora Vértice',tipo:'Parceria',org:'Vértice',contato:'Otávio Lins',origem:'E-mail',data:'2027-01-15',tema:'Campanha de produto',publico:'',valor:60000,etapa:6,prazo:'',faltam:[],hist:[{q:'Rafael',t:'Ter 08, 21:10',x:'Recusado: conflito com a atuação no banco.'}]}
+ ],
+ insc:[
+  {id:'LG-118',nome:'Camila Rezende',cidade:'Campinas, SP',origem:'ManyChat · comentário LIGAÇÃO',tema:'Como sair das dívidas do cartão',etapa:1,aut:'pendente',horario:'',episodio:'',corte:''},
+  {id:'LG-117',nome:'Thiago Moura',cidade:'Recife, PE',origem:'ManyChat · comentário LIGAÇÃO',tema:'Primeiro investimento com pouco dinheiro',etapa:2,aut:'pendente',horario:'Qui 17, 15:00',episodio:'Ep. 42',corte:''},
+  {id:'LG-116',nome:'Sandra Queiroz',cidade:'Belo Horizonte, MG',origem:'Formulário do site',tema:'Reserva de emergência para autônomos',etapa:2,aut:'recebida',horario:'Qui 17, 15:40',episodio:'Ep. 42',corte:''},
+  {id:'LG-112',nome:'Eduardo Pires',cidade:'Curitiba, PR',origem:'ManyChat · comentário LIGAÇÃO',tema:'Vale a pena quitar o financiamento',etapa:3,aut:'recebida',horario:'Qui 10, 15:00',episodio:'Ep. 41',corte:''},
+  {id:'LG-110',nome:'Larissa Antunes',cidade:'Goiânia, GO',origem:'ManyChat · comentário LIGAÇÃO',tema:'Aposentadoria aos 40 anos de idade',etapa:4,aut:'recebida',horario:'Qui 10, 15:40',episodio:'Ep. 41',corte:'FH-0412'},
+  {id:'LG-104',nome:'Marcos Vilela',cidade:'Santos, SP',origem:'Formulário do site',tema:'Investir ou abrir um negócio',etapa:5,aut:'recebida',horario:'Qui 03, 15:00',episodio:'Ep. 40',corte:'FH-0398'},
+  {id:'LG-119',nome:'Juliana Cabral',cidade:'Fortaleza, CE',origem:'ManyChat · comentário LIGAÇÃO',tema:'Como organizar o orçamento do casal',etapa:0,aut:'pendente',horario:'',episodio:'',corte:''},
+  {id:'LG-120',nome:'Rogério Sampaio',cidade:'Porto Alegre, RS',origem:'Direct do Instagram',tema:'Previdência privada vale a pena',etapa:0,aut:'pendente',horario:'',episodio:'',corte:''}
+ ],
+ prods:[
+  {id:'PR-41',nome:'2026-12-10_Ligacoes-Ep41',frente:'Programa de ligações'},
+  {id:'PR-40',nome:'2026-12-03_Ligacoes-Ep40',frente:'Programa de ligações'},
+  {id:'PR-39',nome:'2026-12-08_Entrevista-Mercado',frente:'YouTube'}
+ ],
+ pecas:[
+  {id:'FH-0412',titulo:'Aposentadoria aos 40: a conta que ninguém faz',prod:'PR-41',formato:'Reels 9:16',canal:'Instagram',resp:'Automação com IA',versao:2,st:2,link:'',falha:false,prazo:'Qua 16'},
+  {id:'FH-0413',titulo:'Quitar o financiamento ou investir',prod:'PR-41',formato:'Shorts 9:16',canal:'YouTube',resp:'Editor de cortes',versao:1,st:1,link:'',falha:false,prazo:'Qui 17'},
+  {id:'FH-0414',titulo:'Episódio 41 completo',prod:'PR-41',formato:'Vídeo longo 16:9',canal:'YouTube',resp:'Editor de cortes',versao:1,st:1,link:'',falha:false,prazo:'Sex 18'},
+  {id:'FH-0409',titulo:'O erro de quem começa a investir',prod:'PR-39',formato:'Reels 9:16',canal:'Instagram',resp:'Produtora de cortes',versao:3,st:2,link:'',falha:false,prazo:'Ter 15'},
+  {id:'FH-0408',titulo:'Três perguntas antes de aceitar uma proposta',prod:'PR-39',formato:'Vídeo curto',canal:'LinkedIn',resp:'Automação com IA',versao:1,st:3,link:'',falha:false,prazo:'Qua 16'},
+  {id:'FH-0405',titulo:'Juros compostos explicados em um minuto',prod:'PR-39',formato:'Shorts 9:16',canal:'YouTube',resp:'Automação com IA',versao:2,st:4,link:'',falha:true,prazo:'Seg 14'},
+  {id:'FH-0398',titulo:'Investir ou abrir um negócio',prod:'PR-40',formato:'Reels 9:16',canal:'Instagram',resp:'Produtora de cortes',versao:2,st:5,link:'instagram.com/reel/demo-0398',falha:false,prazo:'Sex 11'},
+  {id:'FH-0397',titulo:'Episódio 40 completo',prod:'PR-40',formato:'Vídeo longo 16:9',canal:'YouTube',resp:'Editor de cortes',versao:1,st:5,link:'youtube.com/watch?v=demo-0397',falha:false,prazo:'Sex 11'}
+ ],
+ contatos:[
+  {nome:'Marina Teles',org:'Fórum Capital Sul',tipo:'Organizador de evento',origem:'E-mail'},
+  {nome:'Paulo Arantes',org:'Instituto Meridiano',tipo:'Parceiro',origem:'Direct do Instagram'},
+  {nome:'Lúcia Brandão',org:'Revista Patrimônio',tipo:'Imprensa',origem:'E-mail'},
+  {nome:'Renato Dias',org:'Associação de Investidores do Vale',tipo:'Organizador de evento',origem:'Formulário do site'},
+  {nome:'Beatriz Nunes',org:'Alvorada Seguros',tipo:'Cliente de mentoria',origem:'WhatsApp'},
+  {nome:'Helena Prado',org:'Congresso Horizonte',tipo:'Organizador de evento',origem:'E-mail'}
+ ],
+ agenda:[
+  {id:'AG-1',dia:1,hora:'16:00',titulo:'Revisão semanal de conteúdo',tipo:'Reunião',avisar:['Caio','Editor de cortes']},
+  {id:'AG-2',dia:2,hora:'10:00',titulo:'Alinhamento com a produtora de cortes',tipo:'Reunião',avisar:['Caio','Produtora de cortes']},
+  {id:'AG-3',dia:3,hora:'15:00',titulo:'Gravação do programa de ligações, Ep. 42',tipo:'Gravação',avisar:['Rafael','Caio','Editor de cortes','Thiago Moura','Sandra Queiroz']},
+  {id:'AG-4',dia:4,hora:'09:30',titulo:'Apresentação do Hub',tipo:'Reunião',avisar:['Rafael','Caio']},
+  {id:'AG-5',dia:4,hora:'14:00',titulo:'Captação de fotos institucionais',tipo:'Gravação',avisar:['Rafael','Caio']}
+ ],
+ adm:[
+  {id:'AD-01',tipo:'Contrato',desc:'Mentoria Alvorada Seguros',forn:'Alvorada Seguros',valor:32000,venc:'2026-12-18',st:'Em revisão'},
+  {id:'AD-02',tipo:'Nota fiscal',desc:'Cortes de novembro',forn:'Produtora de cortes',valor:6800,venc:'2026-12-16',st:'A pagar'},
+  {id:'AD-03',tipo:'Pagamento',desc:'Edição do Ep. 40',forn:'Editor de cortes',valor:2400,venc:'2026-12-12',st:'Em atraso'},
+  {id:'AD-04',tipo:'Pagamento',desc:'Tráfego pago, dezembro',forn:'Gestor de tráfego',valor:5000,venc:'2026-12-20',st:'A pagar'},
+  {id:'AD-05',tipo:'Contrato',desc:'Palestra Congresso Horizonte',forn:'Congresso Horizonte',valor:50000,venc:'2026-12-21',st:'Aguardando assinatura'},
+  {id:'AD-06',tipo:'Nota fiscal',desc:'Locação de equipamento',forn:'Estúdio Lume',valor:1900,venc:'2026-12-05',st:'Pago'}
+ ],
+ tarefas:[
+  {id:'T1',quem:'caio',txt:'Pedir formato e prazo à Revista Patrimônio',prazo:'Qua 16',ok:false},
+  {id:'T2',quem:'caio',txt:'Cobrar autorização de Thiago Moura antes da gravação',prazo:'Qua 16',ok:false},
+  {id:'T3',quem:'nayara',txt:'Pagar a edição do Ep. 40',prazo:'Ter 15',ok:false},
+  {id:'T4',quem:'nayara',txt:'Enviar contrato do Congresso Horizonte para assinatura',prazo:'Qui 17',ok:false},
+  {id:'T5',quem:'editor',txt:'Entregar o corte FH-0413',prazo:'Qui 17',ok:false},
+  {id:'T6',quem:'rafael',txt:'Decidir sobre o Fórum Capital Sul',prazo:'Qui 17',ok:false}
+ ],
+ avisos:[]
+};}
+
+var S;
+function load(){try{var r=localStorage.getItem(KEY);if(r){S=JSON.parse(r);if(S&&S.ops&&S.perms)return;}}catch(e){}S=seed();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function $(id){return document.getElementById(id)}
+function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function brl(v){return v?'R$ '+Number(v).toLocaleString('pt-BR'):'Sem cachê'}
+function dt(s){if(!s)return '—';var p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
+function agora(){var d=new Date(),w=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][d.getDay()];return w+' '+String(d.getDate()).padStart(2,'0')+', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function quem(){return PERFIS[S.perfil]}
+function by(arr,id){for(var i=0;i<arr.length;i++)if(arr[i].id===id)return arr[i];return null}
+var tt;function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('show')},2800)}
+function src(fonte,quando,estado){return '<div class="src">Fonte: '+e(fonte)+' · atualizado em '+e(quando)+' · <span class="pill '+(estado==='manual'?'info':'warn')+'">'+(estado==='manual'?'registro no Hub':'conexão prevista')+'</span></div>'}
+function spark(vals,w,h){var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),r=mx-mn||1,pts=vals.map(function(v,i){return [(i/(vals.length-1))*(w-8)+4,h-6-((v-mn)/r)*(h-14)]});
+ var d=pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}).join(' '),last=pts[pts.length-1];
+ return '<svg viewBox="0 0 '+w+' '+h+'" width="100%" height="'+h+'" preserveAspectRatio="none" role="img" aria-label="Evolução no período"><path d="'+d+' L'+last[0]+' '+h+' L4 '+h+' Z" fill="rgba(47,125,85,.18)"/><path d="'+d+'" fill="none" stroke="#86CFA6" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="'+last[0]+'" cy="'+last[1]+'" r="3.5" fill="#86CFA6"/></svg>'}
+function head(t,p,act){return '<div class="head"><div><h1>'+e(t)+'</h1><p>'+e(p)+'</p></div><div class="row">'+(act||'')+'</div></div>'}
+function pillEt(i){var c=i===2?'warn':i===6?'crit':i>=3?'ok':'';return '<span class="pill '+c+'">'+ETAPAS[i]+'</span>'}
+
+/* ---------- navegação ---------- */
+var cur='visao';
+function allowed(){return S.perms[S.perfil]||[]}
+function counts(){return {
+ oportunidades:S.ops.filter(function(o){return o.etapa===2}).length,
+ ligacoes:S.insc.filter(function(i){return i.aut==='pendente'&&i.etapa>=1&&i.etapa<=2}).length,
+ producao:S.pecas.filter(function(p){return p.st===2||p.falha}).length,
+ administrativo:S.adm.filter(function(a){return a.st==='Em atraso'}).length
+};}
+function nav(){var c=counts(),a=allowed();$('nav').innerHTML=VIEWS.filter(function(v){return a.indexOf(v[0])>=0}).map(function(v){
+ return '<a href="#'+v[0]+'" class="'+(v[0]===cur?'on':'')+'">'+v[1]+(c[v[0]]?'<i>'+c[v[0]]+'</i>':'')+'</a>'}).join('');$('perfil').value=S.perfil}
+function route(){var h=(location.hash||'').replace('#',''),a=allowed();cur=a.indexOf(h)>=0?h:a[0];render()}
+function render(){nav();var f=R[cur]||R.visao;$('view').innerHTML='<div class="wrap">'+f()+'</div>';$('side').classList.remove('open')}
+
+/* ---------- telas ---------- */
+var R={};
+var fOp='Todos',tabMet='Instagram',tabAdm='Todos',prodSel='PR-41',busca='';
+
+R.visao=function(){
+ var dec=S.ops.filter(function(o){return o.etapa===2}),p=S.perfil;
+ var atras=S.adm.filter(function(a){return a.st==='Em atraso'}),aut=S.insc.filter(function(i){return i.aut==='pendente'&&i.etapa===2}),falhas=S.pecas.filter(function(x){return x.falha}),fila=S.pecas.filter(function(x){return x.st===2});
+ var meus=S.tarefas.filter(function(t){return t.quem===p&&!t.ok});
+ var h=head(p==='rafael'?'Visão executiva':'Visão da semana',p==='rafael'?'O que depende de você, como a marca cresceu e o que vem nos próximos dias.':'O resumo que vai para a reunião com o Rafael, com o que está pendente em cada frente.');
+ var K='<div class="grid g4" style="margin-bottom:16px">'+
+  '<div class="card kpi"><div class="lab">Seguidores no Instagram</div><b>440 mil</b><div class="delta">+6.300 em 30 dias</div>'+src('Instagram Insights','15/12, 08:00','api')+'</div>'+
+  '<div class="card kpi"><div class="lab">Inscritos no YouTube</div><b>25,7 mil</b><div class="delta">+410 em 30 dias</div>'+src('YouTube Studio','15/12, 08:00','api')+'</div>'+
+  '<div class="card kpi"><div class="lab">Inscrições no programa de ligações</div><b>'+S.insc.length+'</b><div class="delta">'+S.insc.filter(function(i){return i.etapa===0}).length+' novas esta semana</div>'+src('Hub','agora','manual')+'</div>'+
+  '<div class="card kpi"><div class="lab">Valor em negociação</div><b>'+brl(S.ops.filter(function(o){return o.etapa<5}).reduce(function(s,o){return s+o.valor},0)).replace('R$ ','R$ ')+'</b><div class="delta">'+S.ops.filter(function(o){return o.etapa<5}).length+' oportunidades abertas</div>'+src('Hub','agora','manual')+'</div></div>';
+ var D='<div class="grid g21" style="margin-bottom:16px"><div class="card"><div class="row between"><h2>Decisões que aguardam o Rafael</h2><span class="n '+(dec.length?'warn':'ok')+'">'+dec.length+' pendentes</span></div><div class="stack">';
+ if(!dec.length)D+='<p class="muted">Nenhuma decisão pendente. A equipe já tem o próximo passo de cada convite.</p>';
+ dec.forEach(function(o){D+='<div class="item attn"><div class="row between"><b>'+e(o.titulo)+'</b><span class="pill">'+e(o.tipo)+'</span></div>'+
+  '<div class="muted" style="margin:6px 0 10px">'+e(o.org)+' · '+dt(o.data)+' · '+brl(o.valor)+'<br>'+e(o.publico)+' · agenda verificada · decidir até '+dt(o.prazo)+'</div>'+
+  (p==='rafael'?'<div class="row"><button class="btn pri sm" data-a="dec" data-id="'+o.id+'" data-v="aceitar">Aceitar</button><button class="btn sm" data-a="dec" data-id="'+o.id+'" data-v="info">Pedir mais informações</button><button class="btn sm danger" data-a="dec" data-id="'+o.id+'" data-v="recusar">Recusar</button><button class="btn sm ghost" data-a="op" data-id="'+o.id+'">Ver contexto</button></div>':'<div class="row"><button class="btn sm ghost" data-a="op" data-id="'+o.id+'">Abrir ficha</button><span class="muted">Só o Rafael registra a decisão.</span></div>')+'</div>'});
+ D+='</div></div><div class="stack"><div class="card"><h2>Pendências da operação</h2><div class="stack">'+
+  line(aut.length,'Autorizações faltando antes da gravação','ligacoes',aut.length?'warn':'ok')+
+  line(fila.length,'Cortes aguardando aprovação','producao',fila.length?'warn':'ok')+
+  line(falhas.length,'Falhas de postagem','producao',falhas.length?'crit':'ok')+
+  line(atras.length,'Pagamentos em atraso','administrativo',atras.length?'crit':'ok')+'</div></div>'+
+  '<div class="card"><h2>'+(p==='rafael'?'Sua semana':'Agenda da semana')+'</h2><div class="stack">'+S.agenda.slice().sort(function(a,b){return a.dia-b.dia||a.hora.localeCompare(b.hora)}).filter(function(a){return p!=='rafael'||a.avisar.indexOf('Rafael')>=0}).map(function(a){return '<div class="row between"><span><b>'+DIAS[a.dia]+', '+a.hora+'</b> · '+e(a.titulo)+'</span><span class="pill '+(a.tipo==='Gravação'?'info':'')+'">'+a.tipo+'</span></div>'}).join('')+'</div></div></div></div>';
+ h+=(p==='rafael'?D+K:K+D);
+ if(meus.length)h+='<div class="card"><h2>Suas tarefas</h2><div class="stack">'+meus.map(tarefa).join('')+'</div></div>';
+ return h;
+};
+function line(n,t,v,c){var ok=allowed().indexOf(v)>=0;return '<div class="row between"><span>'+e(t)+'</span><span class="row"><span class="n '+c+'">'+n+'</span>'+(ok?'<a class="btn sm ghost" href="#'+v+'">Abrir</a>':'')+'</span></div>'}
+function tarefa(t){return '<label class="row" style="margin:0;color:var(--text);font-size:15px"><input type="checkbox" class="chk" data-a="tarefa" data-id="'+t.id+'" id="chk-'+t.id+'" '+(t.ok?'checked':'')+'><span style="flex:1;'+(t.ok?'text-decoration:line-through;color:var(--muted)':'')+'">'+e(t.txt)+'</span><span class="pill">'+e(t.prazo)+'</span></label>'}
+
+R.oportunidades=function(){
+ var tipos=['Todos','Palestra','Parceria','Imprensa','Mentoria'];
+ var h=head('Oportunidades','Convites de palestra, parceria, imprensa e mentoria, do recebimento à decisão. Arraste um cartão para mudar a etapa ou abra a ficha.','<button class="btn pri" data-a="novaop">Registrar convite</button>');
+ h+='<div class="tabs">'+tipos.map(function(t){return '<button class="'+(t===fOp?'on':'')+'" data-a="fop" data-v="'+t+'">'+t+'</button>'}).join('')+'</div><div class="board">';
+ ETAPAS.forEach(function(et,i){var l=S.ops.filter(function(o){return o.etapa===i&&(fOp==='Todos'||o.tipo===fOp)});
+  h+='<section class="col" data-col="'+i+'"><header><span>'+et+'</span><span>'+l.length+'</span></header>'+l.map(function(o){return '<div class="kcard" draggable="true" data-drag="'+o.id+'" data-a="op" data-id="'+o.id+'" tabindex="0"><b>'+e(o.titulo)+'</b><small>'+e(o.org)+'</small><div class="row between" style="margin-top:8px"><span class="pill">'+e(o.tipo)+'</span><small>'+brl(o.valor)+'</small></div>'+(o.faltam.length?'<small style="color:var(--warn);margin-top:6px">Faltam '+o.faltam.length+' dados</small>':'')+'</div>'}).join('')+'</section>'});
+ h+='</div><div class="grid g3" style="margin-top:16px">'+
+  '<div class="card kpi"><div class="lab">Taxa de fechamento</div><b>'+pct(S.ops.filter(function(o){return o.etapa>=3&&o.etapa<=5}).length,S.ops.length)+'</b>'+src('Hub','agora','manual')+'</div>'+
+  '<div class="card kpi"><div class="lab">Tempo médio até o primeiro retorno</div><b>5h 40min</b>'+src('Hub','agora','manual')+'</div>'+
+  '<div class="card kpi"><div class="lab">Origem mais frequente</div><b>E-mail</b><div class="delta">'+S.ops.filter(function(o){return o.origem==='E-mail'}).length+' de '+S.ops.length+' convites</div>'+src('Hub','agora','manual')+'</div></div>';
+ return h;
+};
+function pct(a,b){return b?Math.round(a/b*100)+'%':'—'}
+
+R.ligacoes=function(){
+ var l=S.insc.filter(function(i){return !busca||(i.nome+i.id+i.tema).toLowerCase().indexOf(busca.toLowerCase())>=0});
+ var h=head('Programa de ligações','Da inscrição à publicação. Cada ficha reúne a autorização, o episódio, o corte e a próxima pendência.','<button class="btn pri" data-a="novainsc">Registrar inscrição</button>');
+ h+='<div class="card" style="margin-bottom:16px"><h2>Conversão por etapa</h2><div class="grid" style="grid-template-columns:repeat(6,minmax(90px,1fr));gap:12px;overflow-x:auto">'+LIG.map(function(n,i){var c=S.insc.filter(function(x){return x.etapa>=i}).length;return '<div><div class="muted" style="font-size:13px">'+n+'</div><b style="font:400 26px var(--display)">'+c+'</b><div class="bar"><i style="width:'+(c/S.insc.length*100)+'%"></i></div></div>'}).join('')+'</div>'+src('Formulário de inscrição e ManyChat','15/12, 08:00','api')+'</div>';
+ h+='<div class="card"><div class="row between" style="margin-bottom:12px"><h2 style="margin:0">Inscrições</h2><div style="width:min(320px,100%)"><input type="text" id="busca-lig" placeholder="Localizar por nome, código ou tema" value="'+e(busca)+'" aria-label="Localizar inscrição"></div></div><div class="tablewrap"><table><thead><tr><th>Código</th><th>Pessoa</th><th>Tema</th><th>Etapa</th><th>Autorização</th><th>Horário</th><th>Próxima pendência</th></tr></thead><tbody>'+
+  l.map(function(i){return '<tr class="clickable" data-a="insc" data-id="'+i.id+'" tabindex="0"><td>'+i.id+'</td><td><b>'+e(i.nome)+'</b><br><span class="muted">'+e(i.cidade)+'</span></td><td>'+e(i.tema)+'</td><td>'+LIG[i.etapa]+'<div class="steps">'+LIG.map(function(_,k){return '<span class="'+(k<=i.etapa?'d':'')+'"></span>'}).join('')+'</div></td><td><span class="pill '+(i.aut==='recebida'?'ok':'warn')+'">'+(i.aut==='recebida'?'Recebida':'Pendente')+'</span></td><td>'+e(i.horario||'—')+'</td><td class="muted">'+pend(i)+'</td></tr>'}).join('')+
+  (l.length?'':'<tr><td colspan="7" class="muted">Nenhuma inscrição encontrada para essa busca.</td></tr>')+'</tbody></table></div></div>';
+ return h;
+};
+function pend(i){if(i.etapa===5)return 'Concluído';if(i.etapa===0)return 'Fazer a triagem';if(i.etapa===1)return 'Confirmar horário';if(i.etapa===2)return i.aut==='pendente'?'Receber a autorização':'Gravar';if(i.etapa===3)return 'Enviar para edição';return 'Publicar o corte'}
+
+R.producao=function(){
+ var fila=S.pecas.filter(function(p){return p.st===2}),falhas=S.pecas.filter(function(p){return p.falha}),pr=by(S.prods,prodSel)||S.prods[0];
+ var pode=S.perfil==='caio';
+ var h=head('Produção','Cada peça tem um código, um responsável, uma versão e um destino. A automação entrega para a fila e a equipe libera.',pode?'<button class="btn pri" data-a="novaprod">Criar produção</button>':'');
+ h+='<div class="grid g4" style="margin-bottom:16px">'+
+  '<div class="card kpi"><div class="lab">Tempo do bruto ao corte final</div><b>1,8 dia</b>'+src('Hub','agora','manual')+'</div>'+
+  '<div class="card kpi"><div class="lab">Cortes publicados na semana</div><b>'+S.pecas.filter(function(p){return p.st===5}).length+'</b>'+src('Hub','agora','manual')+'</div>'+
+  '<div class="card kpi"><div class="lab">Peças que exigiram ajuste humano</div><b>38%</b>'+src('Hub','agora','manual')+'</div>'+
+  '<div class="card kpi"><div class="lab">Falhas de postagem</div><b>'+falhas.length+'</b>'+src('Hub','agora','manual')+'</div></div>';
+ h+='<div class="grid g2" style="margin-bottom:16px"><div class="card"><div class="row between"><h2>Fila de aprovação</h2><span class="n '+(fila.length?'warn':'ok')+'">'+fila.length+'</span></div><div class="stack">'+(fila.length?fila.map(function(p){return '<div class="item attn"><div class="row between"><b>'+e(p.titulo)+'</b><span class="pill">'+p.id+' · v'+p.versao+'</span></div><div class="muted" style="margin:4px 0 10px">'+e(p.formato)+' · '+e(p.canal)+' · feito por '+e(p.resp)+'</div><div class="row"><button class="btn pri sm" data-a="aprovar" data-id="'+p.id+'">Aprovar versão</button><button class="btn sm" data-a="ajuste" data-id="'+p.id+'">Pedir ajuste</button></div></div>'}).join(''):'<p class="muted">Nenhuma peça esperando aprovação.</p>')+'</div></div>'+
+  '<div class="card"><div class="row between"><h2>Exceções</h2><span class="n '+(falhas.length?'crit':'ok')+'">'+falhas.length+'</span></div><div class="stack">'+(falhas.length?falhas.map(function(p){return '<div class="item late"><b>'+e(p.titulo)+'</b><div class="muted" style="margin:4px 0 10px">'+p.id+' · a postagem no '+e(p.canal)+' não foi confirmada. O Hub confere o canal antes de tentar de novo, para não publicar duas vezes.</div><button class="btn sm" data-a="retry" data-id="'+p.id+'">Conferir e tentar de novo</button></div>'}).join(''):'<p class="muted">Nenhuma falha em aberto.</p>')+'</div></div></div>';
+ h+='<div class="card" style="margin-bottom:16px"><h2>Peças</h2><div class="tablewrap"><table><thead><tr><th>Código</th><th>Peça</th><th>Canal</th><th>Responsável</th><th>Versão</th><th>Status</th><th>Prazo</th><th></th></tr></thead><tbody>'+S.pecas.map(function(p){
+  var b='';if(p.st<2)b='<button class="btn sm" data-a="pavanca" data-id="'+p.id+'">'+(p.st===0?'Iniciar edição':'Enviar para aprovação')+'</button>';else if(p.st===3)b='<button class="btn sm" data-a="pavanca" data-id="'+p.id+'">Agendar</button>';else if(p.st===4&&!p.falha)b='<button class="btn sm" data-a="pavanca" data-id="'+p.id+'">Publicar</button>';else if(p.st===5)b='<span class="muted">'+e(p.link)+'</span>';
+  return '<tr><td>'+p.id+'</td><td><b>'+e(p.titulo)+'</b><br><span class="muted">'+e(p.formato)+'</span></td><td>'+e(p.canal)+'</td><td>'+e(p.resp)+'</td><td class="num">v'+p.versao+'</td><td><span class="pill '+(p.falha?'crit':p.st===5?'ok':p.st===2?'warn':'')+'">'+(p.falha?'Falha na postagem':PECA[p.st])+'</span></td><td>'+e(p.prazo)+'</td><td>'+b+'</td></tr>'}).join('')+'</tbody></table></div></div>';
+ h+='<div class="card"><div class="row between"><h2>Acervo no Drive</h2><select id="sel-prod" class="inline" aria-label="Produção">'+S.prods.map(function(x){return '<option value="'+x.id+'" '+(x.id===pr.id?'selected':'')+'>'+e(x.nome)+'</option>'}).join('')+'</select></div>'+
+  '<div class="tree">Drive da operação / 2026 / '+e(pr.frente)+' / <b>'+e(pr.nome)+'</b>\n├─ <b>01_Briefing</b>     pauta, roteiro e plano de captação · autorizações em área restrita\n├─ <b>02_Brutos</b>       vídeo, foto e áudio originais\n├─ <b>03_Edicao</b>       projetos, transcrições e cortes com versão e autoria\n├─ <b>04_Aprovados</b>    '+S.pecas.filter(function(x){return x.prod===pr.id&&x.st>=3}).length+' arquivos liberados\n└─ <b>05_Publicados</b>   '+S.pecas.filter(function(x){return x.prod===pr.id&&x.st===5}).length+' links registrados</div>'+src('Google Drive','15/12, 08:00','api')+'</div>';
+ return h;
+};
+
+R.contatos=function(){
+ var extra=S.insc.map(function(i){return {nome:i.nome,org:i.cidade,tipo:'Inscrito no programa de ligações',origem:i.origem}});
+ var all=S.contatos.concat(extra).filter(function(c){return !busca||(c.nome+c.org+c.tipo).toLowerCase().indexOf(busca.toLowerCase())>=0});
+ var h=head('Contatos','Uma ficha por pessoa, com a origem e os registros ligados a ela. Quem chega por dois canais é confirmado antes de ser unificado.');
+ h+='<div class="card"><div style="width:min(360px,100%);margin-bottom:12px"><input type="text" id="busca-ct" placeholder="Buscar por nome, organização ou tipo" value="'+e(busca)+'" aria-label="Buscar contato"></div><div class="tablewrap"><table><thead><tr><th>Nome</th><th>Organização ou cidade</th><th>Tipo</th><th>Origem</th><th>Registros ligados</th></tr></thead><tbody>'+all.map(function(c){var n=S.ops.filter(function(o){return o.contato===c.nome}).length+S.insc.filter(function(i){return i.nome===c.nome}).length;return '<tr><td><b>'+e(c.nome)+'</b></td><td>'+e(c.org)+'</td><td>'+e(c.tipo)+'</td><td>'+e(c.origem)+'</td><td class="num">'+n+'</td></tr>'}).join('')+'</tbody></table></div></div>';
+ return h;
+};
+
+var MET={
+ Instagram:{k:[['Seguidores','440 mil'],['Alcance em 30 dias','3,2 mi'],['Compartilhamentos','14.100'],['Salvamentos','20.300']],s:[62,64,63,67,70,69,74,78,77,83,88,92],f:'Instagram Insights',p:[['Aposentadoria aos 40','Reels','410 mil','6.300','7.600'],['Investir ou abrir um negócio','Reels','295 mil','3.200','4.400'],['Três erros com o cartão','Carrossel','185 mil','2.400','5.300']],c:['Publicação','Formato','Alcance','Compartilhamentos','Salvamentos']},
+ YouTube:{k:[['Inscritos','25,7 mil'],['Visualizações em 30 dias','190 mil'],['Taxa de cliques','6,4%'],['Retenção média','47%']],s:[40,41,43,42,45,47,48,50,53,52,56,58],f:'YouTube Studio',p:[['Episódio 40 completo','Vídeo longo','11,4 mil','7,1%','52%'],['Juros compostos em um minuto','Shorts','38 mil','—','71%'],['Entrevista: mercado em 2027','Vídeo longo','6,1 mil','5,2%','44%']],c:['Publicação','Formato','Visualizações','Taxa de cliques','Retenção']},
+ LinkedIn:{k:[['Seguidores','74.491'],['Impressões em 30 dias','1,1 mi'],['Interações','17.600'],['Oportunidades com origem no canal','2']],s:[20,21,21,23,24,26,27,27,29,31,32,34],f:'LinkedIn, registro manual',p:[['Três perguntas antes de aceitar uma proposta','Vídeo curto','160 mil','2.400','—'],['O que aprendi em 2026','Texto','140 mil','3.700','—']],c:['Publicação','Formato','Impressões','Interações','Cliques']},
+ Site:{k:[['Visitas em 30 dias','38.200'],['Cliques nos botões','6.900'],['Envios de formulário','412'],['Conversão','1,1%']],s:[10,12,11,14,13,16,18,17,19,22,21,24],f:'Site público',p:[['Página Palestras','Instagram','9.400','61','0,6%'],['Página Ligações','ManyChat','14.800','298','2,0%'],['Página inicial','Busca','11.200','53','0,5%']],c:['Página','Origem principal','Visitas','Envios','Conversão']}
+};
+R.metricas=function(){
+ var m=MET[tabMet],h=head('Métricas','Desempenho por canal e por publicação. Cada número mostra de onde vem e quando foi atualizado.');
+ h+='<div class="tabs">'+Object.keys(MET).map(function(t){return '<button class="'+(t===tabMet?'on':'')+'" data-a="tmet" data-v="'+t+'">'+t+'</button>'}).join('')+'</div>';
+ h+='<div class="grid g4" style="margin-bottom:16px">'+m.k.map(function(k){return '<div class="card kpi"><div class="lab">'+k[0]+'</div><b>'+k[1]+'</b>'+src(m.f,'15/12, 08:00','api')+'</div>'}).join('')+'</div>';
+ h+='<div class="grid g21"><div class="card"><h2>Evolução em 12 semanas</h2>'+spark(m.s,640,170)+'<div class="row between muted" style="font-size:12px"><span>Semana de 28/09</span><span>Semana de 14/12</span></div>'+src(m.f,'15/12, 08:00','api')+'</div>'+
+  '<div class="card"><h2>Leitura da semana</h2><p class="muted" style="margin-top:0">Resumo que vai para a revisão semanal de conteúdo.</p><div class="stack"><div class="item">Os cortes do programa de ligações concentram os maiores números de salvamento.</div><div class="item">Vídeos longos com convidado retêm menos que os episódios do programa.</div><div class="item">O LinkedIn gerou 2 convites de palestra no trimestre.</div></div></div></div>';
+ h+='<div class="card" style="margin-top:16px"><h2>Por publicação</h2><div class="tablewrap"><table><thead><tr>'+m.c.map(function(c,i){return '<th class="'+(i>1?'num':'')+'">'+c+'</th>'}).join('')+'</tr></thead><tbody>'+m.p.map(function(r){return '<tr>'+r.map(function(c,i){return '<td class="'+(i>1?'num':'')+'">'+(i?e(c):'<b>'+e(c)+'</b>')+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div></div>';
+ return h;
+};
+
+R.agenda=function(){
+ var pode=S.perfil==='caio'||S.perfil==='nayara';
+ var h=head('Agenda','Compromissos e gravações da semana. Ao mudar um horário, o Hub mostra quem precisa ser avisado.');
+ h+='<div class="grid g21"><div class="card"><h2>Semana de 14 a 20 de dezembro</h2><div class="stack">'+DIAS.map(function(d,i){var l=S.agenda.filter(function(a){return a.dia===i}).sort(function(a,b){return a.hora.localeCompare(b.hora)});return '<div><div class="muted" style="font-size:13px;margin-bottom:8px">'+d+'</div>'+(l.length?l.map(function(a){return '<div class="item row between" style="margin-bottom:6px"><span><b>'+a.hora+'</b> · '+e(a.titulo)+'</span><span class="row"><span class="pill '+(a.tipo==='Gravação'?'info':'')+'">'+a.tipo+'</span>'+(pode?'<button class="btn sm" data-a="remarcar" data-id="'+a.id+'">Mudar horário</button>':'')+'</span></div>'}).join(''):'<div class="muted" style="font-size:14px">Sem compromissos.</div>')+'</div>'}).join('')+'</div>'+src('Google Agenda','15/12, 08:00','api')+'</div>'+
+  '<div class="card"><h2>Avisos gerados</h2>'+(S.avisos.length?'<div class="hist">'+S.avisos.map(function(a){return '<div><time>'+e(a.t)+'</time>'+e(a.x)+'</div>'}).join('')+'</div>':'<p class="muted">Nenhuma mudança de agenda nesta semana. Mude um horário para ver a lista de pessoas a avisar.</p>')+'</div></div>';
+ return h;
+};
+
+R.administrativo=function(){
+ var tipos=['Todos','Contrato','Nota fiscal','Pagamento'],l=S.adm.filter(function(a){return tabAdm==='Todos'||a.tipo===tabAdm});
+ var ab=S.adm.filter(function(a){return a.st==='A pagar'||a.st==='Em atraso'}).reduce(function(s,a){return s+a.valor},0);
+ var h=head('Administrativo','Contratos, notas fiscais, pagamentos e fornecedores da operação, com o que está pendente e com quem.');
+ h+='<div class="grid g3" style="margin-bottom:16px"><div class="card kpi"><div class="lab">A pagar</div><b>'+brl(ab)+'</b>'+src('Hub','agora','manual')+'</div><div class="card kpi"><div class="lab">Em atraso</div><b>'+S.adm.filter(function(a){return a.st==='Em atraso'}).length+'</b>'+src('Hub','agora','manual')+'</div><div class="card kpi"><div class="lab">Contratos em andamento</div><b>'+S.adm.filter(function(a){return a.tipo==='Contrato'&&a.st!=='Assinado'}).length+'</b>'+src('Hub','agora','manual')+'</div></div>';
+ h+='<div class="tabs">'+tipos.map(function(t){return '<button class="'+(t===tabAdm?'on':'')+'" data-a="tadm" data-v="'+t+'">'+t+'</button>'}).join('')+'</div>';
+ h+='<div class="card"><div class="tablewrap"><table><thead><tr><th>Tipo</th><th>Descrição</th><th>Fornecedor ou cliente</th><th class="num">Valor</th><th>Vencimento</th><th>Situação</th><th></th></tr></thead><tbody>'+l.map(function(a){var c=a.st==='Em atraso'?'crit':(a.st==='Pago'||a.st==='Assinado')?'ok':'warn',b='';
+  if(a.st==='A pagar'||a.st==='Em atraso')b='<button class="btn sm" data-a="pagar" data-id="'+a.id+'">Marcar como pago</button>';else if(a.tipo==='Contrato'&&a.st!=='Assinado')b='<button class="btn sm" data-a="assinar" data-id="'+a.id+'">Marcar como assinado</button>';
+  return '<tr><td>'+a.tipo+'</td><td><b>'+e(a.desc)+'</b></td><td>'+e(a.forn)+'</td><td class="num">'+brl(a.valor)+'</td><td>'+dt(a.venc)+'</td><td><span class="pill '+c+'">'+a.st+'</span></td><td>'+b+'</td></tr>'}).join('')+'</tbody></table></div></div>';
+ return h;
+};
+
+R.equipe=function(){
+ var edita=S.perfil==='caio';
+ var h=head('Equipe e permissões','Cada pessoa vê os módulos, as tarefas e os prazos da sua função. '+(edita?'Marque ou desmarque para mudar o acesso e troque o perfil no topo para conferir.':'Só a coordenação altera os acessos.'));
+ h+='<div class="card" style="margin-bottom:16px"><h2>Acesso por função</h2><div class="tablewrap"><table><thead><tr><th>Módulo</th>'+Object.keys(PERFIS).map(function(p){return '<th>'+PERFIS[p]+'</th>'}).join('')+'</tr></thead><tbody>'+VIEWS.map(function(v){return '<tr><td><b>'+v[1]+'</b></td>'+Object.keys(PERFIS).map(function(p){var on=S.perms[p].indexOf(v[0])>=0,lock=!edita||(p==='caio'&&v[0]==='equipe');return '<td><input type="checkbox" class="chk" id="pm-'+p+'-'+v[0]+'" aria-label="'+PERFIS[p]+' acessa '+v[1]+'" data-a="perm" data-p="'+p+'" data-v="'+v[0]+'" '+(on?'checked':'')+' '+(lock?'disabled':'')+'></td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div></div>';
+ h+='<div class="grid g2">'+Object.keys(PERFIS).map(function(p){var l=S.tarefas.filter(function(t){return t.quem===p});return '<div class="card"><h2>'+PERFIS[p]+'</h2><div class="stack">'+(l.length?l.map(tarefa).join(''):'<p class="muted">Sem tarefas abertas.</p>')+'</div></div>'}).join('')+'</div>';
+ return h;
+};
+
+R.implantacao=function(){
+ var F=[
+  ['Fase 1','Núcleo de decisão','Oportunidades, programa de ligações, visão executiva, tarefas e permissões por função.','A equipe localiza a autorização de uma inscrição em uma busca. O Rafael registra uma decisão pelo celular.',true],
+  ['Fase 2','Dados conectados','Instagram, YouTube, caixa de e-mail, agenda e Drive ligados ao Hub, cada indicador com fonte e data.','Nenhum número aparece sem fonte e sem a data da última atualização.',false],
+  ['Fase 3','Produção e acervo','Pastas criadas automaticamente por produção, versões por peça, contratos e pagamentos ligados às entregas.','Criar uma produção no Hub gera as pastas e os vínculos sem trabalho manual.',false],
+  ['Fase 4','Automação supervisionada','Cortes gerados por IA entram na fila de aprovação. Lotes recorrentes são liberados por canal depois de validada a qualidade.','Um bruto real vira corte aprovado e publicado em canal autorizado, com uma exceção encaminhada à equipe.',false]
+ ];
+ var I=[
+  ['Instagram Insights','Seguidores, alcance, compartilhamentos, salvamentos','Acesso autorizado à conta pela Meta','Fase 2'],
+  ['YouTube Studio','Inscritos, visualizações, cliques, retenção','Autorização do canal','Fase 2'],
+  ['E-mail, agenda e Drive','Convites, compromissos, arquivos e pastas','Autorização da conta Google da operação','Fase 2'],
+  ['ManyChat e formulário','Disparos, cliques e inscrições atribuídas','Avaliar os eventos que a automação expõe','Fase 2'],
+  ['Tráfego pago','Alcance, frequência, custo por inscrição','Acesso ao gerenciador de anúncios, com o gestor de tráfego','Fase 2'],
+  ['WhatsApp da coordenação','Convites encaminhados pelo Caio','Prova técnica com a conta em uso','Fase 3'],
+  ['LinkedIn','Crescimento, impressões, interações','Prova técnica; registro manual enquanto isso','Fase 3'],
+  ['Publicação automática','Instagram, YouTube, TikTok e LinkedIn','Validação por canal e por tipo de conta','Fase 4']
+ ];
+ var h=head('Roteiro de implantação','O que esta demonstração mostra, o que será conectado em cada fase e como saber que cada fase foi entregue.');
+ h+='<div class="card" style="margin-bottom:16px"><h2>O que você viu funcionar hoje</h2><div class="grid g3"><div class="item"><b>Registros e fluxos</b><div class="muted">Convites, inscrições, peças, tarefas, pagamentos e permissões são criados e alterados de verdade neste ambiente.</div></div><div class="item"><b>Números dos canais</b><div class="muted">São dados de demonstração. Cada um já indica a fonte que será conectada.</div></div><div class="item"><b>Publicação e avisos</b><div class="muted">Simulados. Mostram o comportamento previsto, incluindo o tratamento de falhas.</div></div></div></div>';
+ h+='<div class="grid g2" style="margin-bottom:16px">'+F.map(function(f){return '<div class="card"><div class="phase '+(f[4]?'':'next')+'"><div class="row between"><span class="pill '+(f[4]?'ok':'')+'">'+f[0]+'</span>'+(f[4]?'<span class="muted" style="font-size:13px">demonstrada neste ambiente</span>':'')+'</div><h2 style="margin:8px 0 6px">'+f[1]+'</h2><p style="margin:0 0 10px">'+f[2]+'</p><div class="muted" style="font-size:14px"><b style="color:var(--text)">Critério de aceite:</b> '+f[3]+'</div></div></div>'}).join('')+'</div>';
+ h+='<div class="card"><h2>Fontes e o que cada uma exige</h2><div class="tablewrap"><table><thead><tr><th>Fonte</th><th>O que entra no Hub</th><th>O que é preciso</th><th>Quando</th></tr></thead><tbody>'+I.map(function(r){return '<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td>'+r[2]+'</td><td><span class="pill">'+r[3]+'</span></td></tr>'}).join('')+'</tbody></table></div></div>';
+ return h;
+};
+
+/* ---------- fichas e formulários ---------- */
+function openDrawer(html){$('drawer').innerHTML=html;$('drawer').classList.add('open');$('shade').classList.add('open')}
+function closeAll(){$('drawer').classList.remove('open');$('shade').classList.remove('open');$('modal').classList.remove('open');$('side').classList.remove('open')}
+function fichaOp(id){var o=by(S.ops,id);if(!o)return;var pode=S.perfil==='caio';
+ openDrawer('<header><div><span class="pill">'+o.id+' · '+e(o.tipo)+'</span><h2 style="margin-top:8px">'+e(o.titulo)+'</h2></div><button class="btn sm" data-a="close">Fechar</button></header><div class="body">'+
+ '<div class="row">'+pillEt(o.etapa)+(o.prazo?'<span class="muted">Próximo prazo: '+dt(o.prazo)+'</span>':'')+'</div>'+
+ '<dl class="dl"><dt>Organizador</dt><dd>'+e(o.org)+'</dd><dt>Contato</dt><dd>'+e(o.contato)+'</dd><dt>Origem</dt><dd>'+e(o.origem)+'</dd><dt>Data</dt><dd>'+dt(o.data)+'</dd><dt>Tema</dt><dd>'+e(o.tema)+'</dd><dt>Público</dt><dd>'+e(o.publico||'—')+'</dd><dt>Orçamento</dt><dd>'+brl(o.valor)+'</dd></dl>'+
+ (o.faltam.length?'<div class="item attn"><b>Dados que faltam</b><div class="stack" style="margin-top:8px">'+o.faltam.map(function(f,i){return '<div class="row between"><span>'+e(f)+'</span>'+(pode?'<button class="btn sm" data-a="falta" data-id="'+o.id+'" data-i="'+i+'">Marcar como recebido</button>':'')+'</div>'}).join('')+'</div></div>':'')+
+ (pode?'<div><label for="sel-etapa">Etapa</label><select id="sel-etapa" data-id="'+o.id+'">'+ETAPAS.map(function(x,i){return '<option value="'+i+'" '+(i===o.etapa?'selected':'')+'>'+x+'</option>'}).join('')+'</select></div>'+(o.etapa<2?'<button class="btn pri" data-a="enviar" data-id="'+o.id+'" '+(o.faltam.length?'disabled':'')+'>Enviar para decisão do Rafael</button>'+(o.faltam.length?'<span class="muted" style="font-size:13px">Complete os dados que faltam antes de enviar.</span>':''):''):'')+
+ (S.perfil==='rafael'&&o.etapa===2?'<div class="row"><button class="btn pri" data-a="dec" data-id="'+o.id+'" data-v="aceitar">Aceitar</button><button class="btn" data-a="dec" data-id="'+o.id+'" data-v="info">Pedir mais informações</button><button class="btn danger" data-a="dec" data-id="'+o.id+'" data-v="recusar">Recusar</button></div>':'')+
+ '<div><h3 style="margin-bottom:10px">Histórico</h3><div class="hist">'+o.hist.slice().reverse().map(function(x){return '<div><time>'+e(x.t)+' · '+e(x.q)+'</time>'+e(x.x)+'</div>'}).join('')+'</div></div>'+
+ '<div><label for="nota-op">Registrar nota</label><textarea id="nota-op" rows="2" placeholder="Ex.: organizador confirmou o transporte"></textarea><button class="btn sm" style="margin-top:8px" data-a="nota" data-id="'+o.id+'">Salvar nota</button></div></div>');
+}
+function fichaInsc(id){var i=by(S.insc,id);if(!i)return;var pode=S.perfil==='caio';var bloqueia=i.etapa===2&&i.aut==='pendente';
+ openDrawer('<header><div><span class="pill">'+i.id+'</span><h2 style="margin-top:8px">'+e(i.nome)+'</h2></div><button class="btn sm" data-a="close">Fechar</button></header><div class="body">'+
+ '<div>'+LIG[i.etapa]+'<div class="steps">'+LIG.map(function(_,k){return '<span class="'+(k<=i.etapa?'d':'')+'"></span>'}).join('')+'</div></div>'+
+ '<dl class="dl"><dt>Cidade</dt><dd>'+e(i.cidade)+'</dd><dt>Origem</dt><dd>'+e(i.origem)+'</dd><dt>Tema</dt><dd>'+e(i.tema)+'</dd><dt>Horário</dt><dd>'+e(i.horario||'A confirmar')+'</dd><dt>Episódio</dt><dd>'+e(i.episodio||'—')+'</dd><dt>Corte</dt><dd>'+e(i.corte||'—')+'</dd><dt>Pendência</dt><dd>'+pend(i)+'</dd></dl>'+
+ '<div class="item '+(i.aut==='recebida'?'':'attn')+'"><div class="row between"><b>Autorização de uso de imagem e voz</b><span class="pill '+(i.aut==='recebida'?'ok':'warn')+'">'+(i.aut==='recebida'?'Recebida':'Pendente')+'</span></div><div class="muted" style="margin-top:6px">'+(i.aut==='recebida'?'Arquivo em 01_Briefing / Autorizações / '+i.id+'_autorizacao.pdf, em área de acesso restrito.':'Sem a autorização, a inscrição não avança para a gravação.')+'</div>'+(pode&&i.aut==='pendente'?'<button class="btn sm" style="margin-top:10px" data-a="aut" data-id="'+i.id+'">Vincular autorização recebida</button>':'')+'</div>'+
+ (pode&&i.etapa<5?'<button class="btn pri" data-a="lavanca" data-id="'+i.id+'" '+(bloqueia?'disabled':'')+'>Avançar para '+LIG[i.etapa+1]+'</button>':'')+'</div>');
+}
+function modal(html){$('modalbox').innerHTML=html;$('modal').classList.add('open');$('shade').classList.add('open')}
+function formOp(){modal('<h2>Registrar convite</h2><form id="f-op" class="form"><div class="full"><label for="fo-t">Título</label><input type="text" id="fo-t" required placeholder="Ex.: Palestra no evento X"></div><div><label for="fo-tipo">Tipo</label><select id="fo-tipo"><option>Palestra</option><option>Parceria</option><option>Imprensa</option><option>Mentoria</option></select></div><div><label for="fo-or">Origem</label><select id="fo-or"><option>E-mail</option><option>Direct do Instagram</option><option>Formulário do site</option><option>WhatsApp</option><option>LinkedIn</option></select></div><div><label for="fo-org">Organizador</label><input type="text" id="fo-org" required></div><div><label for="fo-ct">Contato</label><input type="text" id="fo-ct"></div><div><label for="fo-data">Data do evento</label><input type="date" id="fo-data"></div><div><label for="fo-val">Orçamento em reais</label><input type="number" id="fo-val" min="0" step="500"></div><div class="full"><label for="fo-tema">Tema</label><input type="text" id="fo-tema"></div><div class="full"><label for="fo-pub">Público</label><input type="text" id="fo-pub"></div><div class="full row" style="justify-content:flex-end"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn pri" type="submit">Registrar convite</button></div></form>')}
+function formInsc(){modal('<h2>Registrar inscrição</h2><form id="f-in" class="form"><div><label for="fi-n">Nome</label><input type="text" id="fi-n" required></div><div><label for="fi-c">Cidade</label><input type="text" id="fi-c"></div><div class="full"><label for="fi-t">Tema da ligação</label><input type="text" id="fi-t" required></div><div class="full"><label for="fi-o">Origem</label><select id="fi-o"><option>ManyChat · comentário LIGAÇÃO</option><option>Formulário do site</option><option>Direct do Instagram</option></select></div><div class="full row" style="justify-content:flex-end"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn pri" type="submit">Registrar inscrição</button></div></form>')}
+function formProd(){modal('<h2>Criar produção</h2><p class="muted" style="margin-top:0">O Hub abre a ficha e cria as cinco pastas no Drive, de 01_Briefing a 05_Publicados.</p><form id="f-pr" class="form"><div class="full"><label for="fp-n">Nome do projeto</label><input type="text" id="fp-n" required placeholder="Ex.: Ligacoes-Ep42"></div><div><label for="fp-d">Data da captação</label><input type="date" id="fp-d" value="2026-12-17" required></div><div><label for="fp-f">Frente</label><select id="fp-f"><option>Programa de ligações</option><option>YouTube</option><option>Instagram</option><option>Institucional</option></select></div><div class="full row" style="justify-content:flex-end"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn pri" type="submit">Criar produção e pastas</button></div></form>')}
+function formAg(id){var a=by(S.agenda,id);if(!a)return;modal('<h2>Mudar horário</h2><p class="muted" style="margin-top:0">'+e(a.titulo)+'</p><form id="f-ag" class="form" data-id="'+a.id+'"><div><label for="fa-d">Dia</label><select id="fa-d">'+DIAS.map(function(d,i){return '<option value="'+i+'" '+(i===a.dia?'selected':'')+'>'+d+'</option>'}).join('')+'</select></div><div><label for="fa-h">Horário</label><input type="time" id="fa-h" value="'+a.hora+'" required></div><div class="full item"><b>Quem precisa ser avisado</b><div class="muted" style="margin-top:4px">'+a.avisar.map(e).join(', ')+'</div></div><div class="full row" style="justify-content:flex-end"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn pri" type="submit">Salvar e gerar avisos</button></div></form>')}
+
+/* ---------- ações ---------- */
+function log(o,x){o.hist.push({q:quem(),t:agora(),x:x})}
+function nextId(arr,pre,pad){var m=0;arr.forEach(function(a){var n=parseInt(a.id.split('-')[1],10);if(n>m)m=n});return pre+'-'+String(m+1).padStart(pad,'0')}
+var A={
+ menu:function(){$('side').classList.toggle('open');$('shade').classList.toggle('open',$('side').classList.contains('open'))},
+ close:closeAll,
+ reset:function(){S=seed();save();closeAll();location.hash='#visao';route();toast('Demonstração restaurada ao estado inicial.')},
+ op:function(d){fichaOp(d.id)}, insc:function(d){fichaInsc(d.id)},
+ novaop:formOp, novainsc:formInsc, novaprod:formProd, remarcar:function(d){formAg(d.id)},
+ fop:function(d){fOp=d.v;render()}, tmet:function(d){tabMet=d.v;render()}, tadm:function(d){tabAdm=d.v;render()},
+ dec:function(d){var o=by(S.ops,d.id);if(!o||S.perfil!=='rafael')return;
+  if(d.v==='aceitar'){o.etapa=3;log(o,'Aprovado. A equipe retoma o contato com a proposta.');toast('Decisão registrada: aceito. A equipe já foi avisada.')}
+  else if(d.v==='recusar'){o.etapa=6;log(o,'Recusado.');toast('Decisão registrada: recusado.')}
+  else{o.etapa=1;o.faltam.push('Informações pedidas pelo Rafael');log(o,'Pediu mais informações antes de decidir.');toast('Pedido enviado à coordenação.')}
+  var t=S.tarefas.filter(function(x){return x.quem==='rafael'&&x.txt.indexOf(o.org)>=0})[0];if(t)t.ok=true;
+  save();closeAll();render()},
+ enviar:function(d){var o=by(S.ops,d.id);if(!o||o.faltam.length)return;o.etapa=2;log(o,'Agenda verificada. Enviado para decisão do Rafael.');save();render();fichaOp(o.id);toast('Enviado. O Rafael recebe o contexto e o prazo no celular.')},
+ falta:function(d){var o=by(S.ops,d.id);if(!o)return;var f=o.faltam.splice(+d.i,1)[0];log(o,'Dado recebido: '+f+'.');save();render();fichaOp(o.id)},
+ nota:function(d){var o=by(S.ops,d.id),v=$('nota-op').value.trim();if(!o||!v)return;log(o,v);save();fichaOp(o.id);toast('Nota registrada no histórico.')},
+ aut:function(d){var i=by(S.insc,d.id);if(!i)return;i.aut='recebida';save();render();fichaInsc(i.id);toast('Autorização vinculada à ficha '+i.id+'.')},
+ lavanca:function(d){var i=by(S.insc,d.id);if(!i||i.etapa>=5)return;if(i.etapa===2&&i.aut==='pendente')return;i.etapa++;if(i.etapa===2&&!i.horario){i.horario='Qui 17, 16:20';i.episodio='Ep. 42'}if(i.etapa===4&&!i.corte)i.corte='FH-0415';save();render();fichaInsc(i.id);toast(i.nome+' avançou para '+LIG[i.etapa]+'.')},
+ aprovar:function(d){var p=by(S.pecas,d.id);if(!p)return;p.st=3;save();render();toast(p.id+' aprovada na versão '+p.versao+'.')},
+ ajuste:function(d){var p=by(S.pecas,d.id);if(!p)return;p.st=1;p.versao++;p.resp='Editor de cortes';save();render();toast(p.id+' voltou para edição. O editor foi avisado.')},
+ pavanca:function(d){var p=by(S.pecas,d.id);if(!p||p.st>=5)return;p.st++;if(p.st===5)p.link=(p.canal==='YouTube'?'youtube.com/watch?v=':p.canal==='LinkedIn'?'linkedin.com/posts/':'instagram.com/reel/')+'demo-'+p.id.slice(3);save();render();toast(p.id+': '+PECA[p.st]+(p.st===5?'. Link registrado no Hub.':'.'))},
+ retry:function(d){var p=by(S.pecas,d.id);if(!p)return;p.falha=false;p.st=5;p.link='youtube.com/watch?v=demo-'+p.id.slice(3);save();render();toast('Canal conferido: a peça não estava no ar. Publicada e link registrado.')},
+ pagar:function(d){var a=by(S.adm,d.id);if(!a)return;a.st='Pago';save();render();toast(a.desc+' marcado como pago.')},
+ assinar:function(d){var a=by(S.adm,d.id);if(!a)return;a.st='Assinado';save();render();toast('Contrato marcado como assinado.')}
+};
+document.addEventListener('click',function(ev){var t=ev.target.closest('[data-a]');if(!t)return;var a=t.getAttribute('data-a');if(t.tagName==='INPUT')return;if(A[a]){if(t.tagName==='A')return;A[a](t.dataset)}});
+document.addEventListener('keydown',function(ev){if(ev.key==='Escape')closeAll();if(ev.key==='Enter'){var t=ev.target.closest('.kcard,[data-a="insc"]');if(t&&A[t.dataset.a])A[t.dataset.a](t.dataset)}});
+document.addEventListener('change',function(ev){var t=ev.target;
+ if(t.id==='perfil'){S.perfil=t.value;save();closeAll();var a=allowed();if(a.indexOf(cur)<0)location.hash='#'+a[0];route();toast('Vendo como '+PERFIS[S.perfil]+'.');return}
+ if(t.id==='sel-etapa'){var o=by(S.ops,t.dataset.id);if(o){o.etapa=+t.value;log(o,'Etapa alterada para '+ETAPAS[o.etapa]+'.');save();render();fichaOp(o.id)}return}
+ if(t.id==='sel-prod'){prodSel=t.value;render();return}
+ var a=t.getAttribute('data-a');
+ if(a==='tarefa'){var k=by(S.tarefas,t.dataset.id);if(k){k.ok=t.checked;save();render()}}
+ if(a==='perm'){var l=S.perms[t.dataset.p],v=t.dataset.v,ix=l.indexOf(v);if(t.checked&&ix<0)l.push(v);if(!t.checked&&ix>=0)l.splice(ix,1);save();nav();toast(PERFIS[t.dataset.p]+(t.checked?' agora acessa ':' deixou de acessar ')+VIEWS.filter(function(x){return x[0]===v})[0][1]+'.')}
+});
+document.addEventListener('input',function(ev){var t=ev.target;if(t.id==='busca-lig'||t.id==='busca-ct'){busca=t.value;var id=t.id,pos=t.selectionStart;render();var n=$(id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}});
+document.addEventListener('submit',function(ev){ev.preventDefault();var f=ev.target;
+ if(f.id==='f-op'){var falt=[];if(!$('fo-data').value)falt.push('Data do evento');if(!$('fo-tema').value)falt.push('Tema');if(!$('fo-val').value)falt.push('Orçamento confirmado');
+  var o={id:nextId(S.ops,'OP',3),titulo:$('fo-t').value,tipo:$('fo-tipo').value,org:$('fo-org').value,contato:$('fo-ct').value||'A confirmar',origem:$('fo-or').value,data:$('fo-data').value,tema:$('fo-tema').value||'A decidir',publico:$('fo-pub').value,valor:+$('fo-val').value||0,etapa:0,prazo:'2026-12-18',faltam:falt,hist:[]};log(o,'Convite registrado. Origem: '+o.origem+'.');S.ops.push(o);
+  if(o.contato!=='A confirmar')S.contatos.push({nome:o.contato,org:o.org,tipo:'Contato de '+o.tipo.toLowerCase(),origem:o.origem});save();closeAll();render();toast('Convite '+o.id+' registrado em Recebido.')}
+ if(f.id==='f-in'){var i={id:nextId(S.insc,'LG',3),nome:$('fi-n').value,cidade:$('fi-c').value||'—',origem:$('fi-o').value,tema:$('fi-t').value,etapa:0,aut:'pendente',horario:'',episodio:'',corte:''};S.insc.unshift(i);save();closeAll();render();toast('Inscrição '+i.id+' registrada.')}
+ if(f.id==='f-pr'){var p={id:nextId(S.prods,'PR',2),nome:$('fp-d').value+'_'+$('fp-n').value.trim().replace(/\s+/g,'-'),frente:$('fp-f').value};S.prods.unshift(p);prodSel=p.id;save();closeAll();render();toast('Produção criada com as cinco pastas no acervo.')}
+ if(f.id==='f-ag'){var a=by(S.agenda,f.dataset.id);if(a){var de=DIAS[a.dia]+', '+a.hora;a.dia=+$('fa-d').value;a.hora=$('fa-h').value;S.avisos.unshift({t:agora(),x:a.titulo+': de '+de+' para '+DIAS[a.dia]+', '+a.hora+'. Avisar: '+a.avisar.join(', ')+'.'});save();closeAll();render();toast('Horário atualizado. '+a.avisar.length+' pessoas na lista de aviso.')}}
+});
+/* arrastar e soltar no Kanban */
+var drag=null;
+document.addEventListener('dragstart',function(ev){var k=ev.target.closest&&ev.target.closest('[data-drag]');if(k){drag=k.dataset.drag;try{ev.dataTransfer.setData('text/plain',drag)}catch(e){}}});
+document.addEventListener('dragover',function(ev){var c=ev.target.closest&&ev.target.closest('[data-col]');if(c&&drag){ev.preventDefault();c.classList.add('over')}});
+document.addEventListener('dragleave',function(ev){var c=ev.target.closest&&ev.target.closest('[data-col]');if(c)c.classList.remove('over')});
+document.addEventListener('drop',function(ev){var c=ev.target.closest&&ev.target.closest('[data-col]');if(!c||!drag)return;ev.preventDefault();var o=by(S.ops,drag),n=+c.dataset.col;drag=null;
+ if(!o||o.etapa===n){render();return}
+ if(S.perfil!=='caio'){render();toast('Só a coordenação move os cartões. A decisão do Rafael é registrada pelos botões.');return}
+ if(n===2&&o.faltam.length){render();toast('Complete os dados que faltam antes de enviar para decisão.');return}
+ o.etapa=n;log(o,'Movido para '+ETAPAS[n]+'.');save();render();toast(o.id+' movido para '+ETAPAS[n]+'.')});
+
+window.addEventListener('hashchange',function(){busca='';route()});
+load();route();
+})();
+</script>
+</body>
+</html>
