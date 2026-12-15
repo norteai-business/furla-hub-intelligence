@@ -176,13 +176,8 @@ tr.clickable:hover td{background:var(--surface2)}
       <button class="btn sm menu" data-a="menu" id="btn-menu" aria-label="Abrir menu">Menu</button>
       <div class="grow muted" id="crumb">Semana de 14 a 20 de dezembro de 2026</div>
       <span class="demo">Dados de demonstração</span>
-      <label for="perfil" style="margin:0">Ver como</label>
-      <select id="perfil" class="inline" aria-label="Perfil de acesso">
-        <option value="rafael">Rafael · Decisor</option>
-        <option value="caio">Caio · Coordenação</option>
-        <option value="nayara">Nayara · Administrativo</option>
-        <option value="editor">Editor de cortes</option>
-      </select>
+      <span id="quem" class="muted"></span>
+      <button class="btn sm ghost" data-a="sair">Sair</button>
     </div>
     <main class="view" id="view"><div class="wrap"><div class="head"><div><h1>Furla Intelligence Hub</h1><p>Carregando a demonstração.</p></div></div></div></main>
   </div>
@@ -191,6 +186,7 @@ tr.clickable:hover td{background:var(--surface2)}
 <aside class="drawer" id="drawer" aria-label="Ficha"></aside>
 <div class="modal" id="modal"><div class="box" id="modalbox"></div></div>
 <div class="toast" id="toast" role="status"></div>
+<div class="modal" id="login" style="background:var(--bg)"><div class="box" style="width:min(400px,100%)"><span class="muted" style="font-size:13px">Intelligence Hub</span><h2 style="margin:4px 0 16px">Furla</h2><form id="f-login" class="stack"><div><label for="fl-u">Login</label><input type="text" id="fl-u" required autocomplete="username" autocapitalize="none" spellcheck="false"></div><p id="fl-erro" class="muted" style="margin:0;color:var(--crit)" hidden>Login não encontrado.</p><button class="btn pri" type="submit">Entrar</button></form></div></div>
 
 <script>
 (function(){
@@ -285,8 +281,28 @@ function seed(){return {
 };}
 
 var S;
-function load(){try{var r=localStorage.getItem(KEY);if(r){S=JSON.parse(r);if(S&&S.ops&&S.perms)return;}}catch(e){}S=seed();}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+/* ---------- estado compartilhado no Supabase ---------- */
+var SB='https://xkippechvesmexmelxjk.supabase.co/rest/v1/hub_estado?id=eq.1',SBH={apikey:'sb_publishable_C-C4i7qmFifSJEOt_97-2g_hM468-1z','Content-Type':'application/json'};
+// shortcut: login só pelo nome, sem senha, para a apresentação. Trocar por Supabase Auth com senha antes de usar dados reais.
+var LOGINS={rafaellogin:'rafael',caiologin:'caio',nayaralogin:'nayara',editorlogin:'editor'};
+var ROTULO={rafael:'Rafael · Decisor',caio:'Caio · Coordenação',nayara:'Nayara · Administrativo',editor:'Editor de cortes'};
+var eu=localStorage.getItem(KEY+'-login'),ver=0,busy=false,pend=false;
+function api(m,q,b){return fetch(SB+q,{method:m,headers:Object.assign({Prefer:'return=representation'},SBH),body:b&&JSON.stringify(b),cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+function dados(){var d=Object.assign({},S);delete d.perfil;return d}
+// traz o estado do banco; o banco vazio recebe a demonstração inicial
+function puxar(){return api('GET','&select=dados,versao').then(function(r){if(!r.length)throw new Error('sem linha');ver=r[0].versao;S=r[0].dados||seed();S.perfil=eu;if(!r[0].dados)save()})}
+function save(){pend=true;if(!busy)flush()}
+// grava só se ninguém gravou antes (versão igual); senão recarrega para não apagar a alteração de outra pessoa
+function flush(){busy=true;pend=false;
+ api('PATCH','&versao=eq.'+ver,{dados:dados(),versao:ver+1,atualizado_por:eu,atualizado_em:new Date().toISOString()})
+ .then(function(r){if(r.length){ver++;return}pend=false;return puxar().then(function(){closeAll();route();toast('Outra pessoa alterou o Hub ao mesmo tempo. Os dados foram atualizados: refaça a última ação.')})})
+ .catch(function(){toast('Sem conexão com o banco. A última alteração não foi salva.')})
+ .then(function(){busy=false;if(pend)flush()})}
+// busca mudanças de outras pessoas, sem atrapalhar quem está digitando
+function conferir(){if(!eu||busy||pend||document.visibilityState!=='visible'||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')||$('modal').classList.contains('open'))return;
+ api('GET','&select=versao').then(function(r){if(r.length&&r[0].versao>ver)return puxar().then(render)}).catch(function(){})}
+function entrar(){$('login').classList.remove('open');$('view').innerHTML='<div class="wrap"><p class="muted">Carregando o Hub.</p></div>';
+ puxar().then(route).catch(function(){$('view').innerHTML='<div class="wrap"><div class="card"><h2>Não foi possível abrir o Hub</h2><p class="muted">O banco de dados não respondeu. Confira a conexão e recarregue a página.</p></div></div>'})}
 function $(id){return document.getElementById(id)}
 function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function brl(v){return v?'R$ '+Number(v).toLocaleString('pt-BR'):'Sem cachê'}
@@ -312,8 +328,8 @@ function counts(){return {
  administrativo:S.adm.filter(function(a){return a.st==='Em atraso'}).length
 };}
 function nav(){var c=counts(),a=allowed();$('nav').innerHTML=VIEWS.filter(function(v){return a.indexOf(v[0])>=0}).map(function(v){
- return '<a href="#'+v[0]+'" class="'+(v[0]===cur?'on':'')+'">'+v[1]+(c[v[0]]?'<i>'+c[v[0]]+'</i>':'')+'</a>'}).join('');$('perfil').value=S.perfil}
-function route(){var h=(location.hash||'').replace('#',''),a=allowed();cur=a.indexOf(h)>=0?h:a[0];render()}
+ return '<a href="#'+v[0]+'" class="'+(v[0]===cur?'on':'')+'">'+v[1]+(c[v[0]]?'<i>'+c[v[0]]+'</i>':'')+'</a>'}).join('');$('quem').textContent=ROTULO[S.perfil]}
+function route(){if(!S)return;var h=(location.hash||'').replace('#',''),a=allowed();cur=a.indexOf(h)>=0?h:a[0];render()}
 function render(){nav();var f=R[cur]||R.visao;$('view').innerHTML='<div class="wrap">'+f()+'</div>';$('side').classList.remove('open')}
 
 /* ---------- telas ---------- */
@@ -498,9 +514,10 @@ function formAg(id){var a=by(S.agenda,id);if(!a)return;modal('<h2>Mudar horário
 function log(o,x){o.hist.push({q:quem(),t:agora(),x:x})}
 function nextId(arr,pre,pad){var m=0;arr.forEach(function(a){var n=parseInt(a.id.split('-')[1],10);if(n>m)m=n});return pre+'-'+String(m+1).padStart(pad,'0')}
 var A={
+ sair:function(){localStorage.removeItem(KEY+'-login');location.hash='';location.reload()},
  menu:function(){$('side').classList.toggle('open');$('shade').classList.toggle('open',$('side').classList.contains('open'))},
  close:closeAll,
- reset:function(){S=seed();save();closeAll();location.hash='#visao';route();toast('Demonstração restaurada ao estado inicial.')},
+ reset:function(){S=seed();S.perfil=eu;save();closeAll();location.hash='#visao';route();toast('Demonstração restaurada ao estado inicial.')},
  op:function(d){fichaOp(d.id)}, insc:function(d){fichaInsc(d.id)},
  novaop:formOp, novainsc:formInsc, novaprod:formProd, remarcar:function(d){formAg(d.id)},
  fop:function(d){fOp=d.v;render()}, tmet:function(d){tabMet=d.v;render()}, tadm:function(d){tabAdm=d.v;render()},
@@ -525,7 +542,6 @@ var A={
 document.addEventListener('click',function(ev){var t=ev.target.closest('[data-a]');if(!t)return;var a=t.getAttribute('data-a');if(t.tagName==='INPUT')return;if(A[a]){if(t.tagName==='A')return;A[a](t.dataset)}});
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape')closeAll();if(ev.key==='Enter'){var t=ev.target.closest('.kcard,[data-a="insc"]');if(t&&A[t.dataset.a])A[t.dataset.a](t.dataset)}});
 document.addEventListener('change',function(ev){var t=ev.target;
- if(t.id==='perfil'){S.perfil=t.value;save();closeAll();var a=allowed();if(a.indexOf(cur)<0)location.hash='#'+a[0];route();toast('Vendo como '+PERFIS[S.perfil]+'.');return}
  if(t.id==='sel-etapa'){var o=by(S.ops,t.dataset.id);if(o){o.etapa=+t.value;log(o,'Etapa alterada para '+ETAPAS[o.etapa]+'.');save();render();fichaOp(o.id)}return}
  if(t.id==='sel-prod'){prodSel=t.value;render();return}
  var a=t.getAttribute('data-a');
@@ -534,6 +550,7 @@ document.addEventListener('change',function(ev){var t=ev.target;
 });
 document.addEventListener('input',function(ev){var t=ev.target;if(t.id==='busca-lig'||t.id==='busca-ct'){busca=t.value;var id=t.id,pos=t.selectionStart;render();var n=$(id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}});
 document.addEventListener('submit',function(ev){ev.preventDefault();var f=ev.target;
+ if(f.id==='f-login'){var p=LOGINS[$('fl-u').value.trim().toLowerCase()];$('fl-erro').hidden=!!p;if(p){eu=p;localStorage.setItem(KEY+'-login',p);entrar()}return}
  if(f.id==='f-op'){var falt=[];if(!$('fo-data').value)falt.push('Data do evento');if(!$('fo-tema').value)falt.push('Tema');if(!$('fo-val').value)falt.push('Orçamento confirmado');
   var o={id:nextId(S.ops,'OP',3),titulo:$('fo-t').value,tipo:$('fo-tipo').value,org:$('fo-org').value,contato:$('fo-ct').value||'A confirmar',origem:$('fo-or').value,data:$('fo-data').value,tema:$('fo-tema').value||'A decidir',publico:$('fo-pub').value,valor:+$('fo-val').value||0,etapa:0,prazo:'2026-12-18',faltam:falt,hist:[]};log(o,'Convite registrado. Origem: '+o.origem+'.');S.ops.push(o);
   if(o.contato!=='A confirmar')S.contatos.push({nome:o.contato,org:o.org,tipo:'Contato de '+o.tipo.toLowerCase(),origem:o.origem});save();closeAll();render();toast('Convite '+o.id+' registrado em Recebido.')}
@@ -553,7 +570,8 @@ document.addEventListener('drop',function(ev){var c=ev.target.closest&&ev.target
  o.etapa=n;log(o,'Movido para '+ETAPAS[n]+'.');save();render();toast(o.id+' movido para '+ETAPAS[n]+'.')});
 
 window.addEventListener('hashchange',function(){busca='';route()});
-load();route();
+setInterval(conferir,15000);window.addEventListener('focus',conferir);
+if(eu&&LOGINS[eu+'login'])entrar();else{eu=null;$('login').classList.add('open');$('fl-u').focus()}
 })();
 </script>
 </body>
