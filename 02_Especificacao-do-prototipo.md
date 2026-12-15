@@ -126,8 +126,13 @@ Todos os registros ficam no objeto de estado `S`.
 
 - Mídia paga, Furla News e comunidade.
 - Editor do site público.
-- Ficha individual de contato.
-- Resumo semanal.
-- Criação de tarefas e de registros administrativos.
 - Edição de vídeo por IA e publicação real.
 - Login, banco de dados e controle de acesso real.
+
+## Acrescentado depois da primeira versão
+
+- **Resumo semanal (`resumo`)**: resultados com fonte, itens que precisam de ação, decisões registradas pelo Rafael e tarefas abertas por pessoa. Visível para Rafael e coordenação.
+- **Tarefas**: a coordenação cria e edita tarefas (texto, responsável, prazo) em Equipe e permissões.
+- **Administrativo**: coordenação e administrativo cadastram contrato, nota fiscal ou pagamento. Contrato entra como "Em revisão"; nota e pagamento vencidos antes de 15/12/2026 entram como "Em atraso".
+- **Ficha de contato**: clicar em um contato abre oportunidades, inscrições e compromissos ligados a ele.
+- **Estado compartilhado**: o estado fica na tabela `hub_estado` do Supabase (`supabase/schema.sql`), com login por nome para a apresentação.

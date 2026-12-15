@@ -29,10 +29,6 @@ Lista de pendências para quando o desenvolvedor pedir a evolução do protótip
 - Módulo de mídia paga: alcance, frequência, CTR, CPC e custo por inscrição, com o rótulo "conexão prevista".
 - Módulo Furla News e comunidade: cliques no convite, novas adesões e crescimento da base.
 - Editor do site público: trocar chamada, vídeo e botão da home sem mexer em código, com pré-visualização.
-- Ficha de contato: ao clicar em um contato, abrir os registros ligados a ele.
-- Resumo semanal: uma tela que reúna a evolução dos resultados e os itens que precisam de ação, pensada para a reunião com o Rafael.
-- Criação e edição de tarefas por pessoa no módulo Equipe e permissões.
-- Cadastro de contrato, nota fiscal e pagamento no módulo Administrativo.
 
 ## Regras que não podem ser quebradas
 

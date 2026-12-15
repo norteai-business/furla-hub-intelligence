@@ -99,7 +99,7 @@ label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:left;font-size:13px;color:var(--muted);font-weight:500;padding:8px 12px;border-bottom:1px solid var(--line2);white-space:nowrap}
 td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tr.clickable:hover td{background:var(--surface2)}
 
 .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:12px;overflow-x:auto;padding-bottom:10px}
@@ -199,7 +199,7 @@ tr.clickable:hover td{background:var(--surface2)}
 'use strict';
 var KEY='fih-demo-v1';
 var VIEWS=[
- ['visao','Visão executiva'],['oportunidades','Oportunidades'],['ligacoes','Programa de ligações'],
+ ['visao','Visão executiva'],['resumo','Resumo semanal'],['oportunidades','Oportunidades'],['ligacoes','Programa de ligações'],
  ['producao','Produção'],['contatos','Contatos'],['metricas','Métricas'],['agenda','Agenda'],
  ['administrativo','Administrativo'],['equipe','Equipe e permissões'],['implantacao','Roteiro de implantação']
 ];
@@ -210,9 +210,9 @@ var PECA=['Bruto recebido','Em edição','Aguardando aprovação','Aprovado','Ag
 var DIAS=['Seg 14','Ter 15','Qua 16','Qui 17','Sex 18','Sáb 19','Dom 20'];
 
 function seed(){return {
- perfil:'rafael',
+ perfil:'rafael',mig1:1,
  perms:{
-  rafael:['visao','oportunidades','metricas','agenda','implantacao'],
+  rafael:['visao','resumo','oportunidades','metricas','agenda','implantacao'],
   caio:VIEWS.map(function(v){return v[0]}),
   nayara:['visao','agenda','contatos','administrativo','equipe'],
   editor:['producao','agenda']
@@ -295,7 +295,7 @@ var eu=localStorage.getItem(KEY+'-login'),ver=0,busy=false,pend=false;
 function api(m,q,b){return fetch(SB+q,{method:m,headers:Object.assign({Prefer:'return=representation'},SBH),body:b&&JSON.stringify(b),cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
 function dados(){var d=Object.assign({},S);delete d.perfil;return d}
 // traz o estado do banco; o banco vazio recebe a demonstração inicial
-function puxar(){return api('GET','&select=dados,versao').then(function(r){if(!r.length)throw new Error('sem linha');ver=r[0].versao;S=r[0].dados||seed();S.perfil=eu;if(!r[0].dados)save()})}
+function puxar(){return api('GET','&select=dados,versao').then(function(r){if(!r.length)throw new Error('sem linha');ver=r[0].versao;S=r[0].dados||seed();S.perfil=eu;if(!S.mig1){['rafael','caio'].forEach(function(k){if(S.perms[k].indexOf('resumo')<0)S.perms[k].splice(1,0,'resumo')});S.mig1=1;save()}else if(!r[0].dados)save()})}
 function save(){pend=true;if(!busy)flush()}
 // grava só se ninguém gravou antes (versão igual); senão recarrega para não apagar a alteração de outra pessoa
 function flush(){busy=true;pend=false;
@@ -369,6 +369,33 @@ R.visao=function(){
 function line(n,t,v,c){var ok=allowed().indexOf(v)>=0;return '<div class="row between"><span>'+e(t)+'</span><span class="row"><span class="n '+c+'">'+n+'</span>'+(ok?'<a class="btn sm ghost" href="#'+v+'">Abrir</a>':'')+'</span></div>'}
 function tarefa(t){return '<label class="row" style="margin:0;color:var(--text);font-size:15px"><input type="checkbox" class="chk" data-a="tarefa" data-id="'+t.id+'" id="chk-'+t.id+'" '+(t.ok?'checked':'')+'><span style="flex:1;'+(t.ok?'text-decoration:line-through;color:var(--muted)':'')+'">'+e(t.txt)+'</span><span class="pill">'+e(t.prazo)+'</span></label>'}
 
+R.resumo=function(){
+ var dec=S.ops.filter(function(o){return o.etapa===2}),falt=S.ops.filter(function(o){return o.etapa<2&&o.faltam.length}),
+  aut=S.insc.filter(function(i){return i.aut==='pendente'&&i.etapa<3}),fila=S.pecas.filter(function(x){return x.st===2}),
+  falhas=S.pecas.filter(function(x){return x.falha}),atras=S.adm.filter(function(a){return a.st==='Em atraso'}),
+  abertas=S.ops.filter(function(o){return o.etapa<5}),decid=[];
+ S.ops.forEach(function(o){o.hist.forEach(function(x){if(x.q==='Rafael')decid.push({o:o,x:x})})});
+ var h=head('Resumo semanal','Semana de 14 a 20 de dezembro de 2026. A evolução dos resultados e o que precisa de ação, para a reunião com o Rafael.');
+ h+='<div class="grid g21" style="margin-bottom:16px"><div class="card"><h2>Resultados</h2><div class="tablewrap"><table><thead><tr><th>Indicador</th><th class="num">Agora</th><th>Evolução</th><th>Fonte</th></tr></thead><tbody>'+
+  [['Seguidores no Instagram','440 mil','+6.300 em 30 dias','Instagram Insights · conexão prevista'],
+   ['Inscritos no YouTube','25,7 mil','+410 em 30 dias','YouTube Studio · conexão prevista'],
+   ['Seguidores no LinkedIn','74.491','—','LinkedIn · registro manual'],
+   ['Inscrições no programa de ligações',String(S.insc.length),S.insc.filter(function(i){return i.etapa===0}).length+' novas esta semana','Hub · registro no Hub'],
+   ['Valor em negociação',brl(abertas.reduce(function(t,o){return t+o.valor},0)),abertas.length+' oportunidades abertas','Hub · registro no Hub'],
+   ['Peças publicadas',String(S.pecas.filter(function(x){return x.st===5}).length),fila.length+' aguardando aprovação','Hub · registro no Hub']
+  ].map(function(l){return '<tr><td><b>'+l[0]+'</b></td><td class="num">'+e(l[1])+'</td><td class="muted">'+e(l[2])+'</td><td class="muted">'+l[3]+'</td></tr>'}).join('')+'</tbody></table></div><div class="src">Totais de seguidores informados em 15/12/2026. Variações e demais números são de demonstração.</div></div>'+
+  '<div class="card"><h2>Precisa de ação</h2><div class="stack">'+
+  line(dec.length,'Decisões do Rafael','oportunidades',dec.length?'warn':'ok')+
+  line(falt.length,'Convites com dados faltando','oportunidades',falt.length?'warn':'ok')+
+  line(aut.length,'Autorizações de imagem pendentes','ligacoes',aut.length?'warn':'ok')+
+  line(fila.length,'Cortes aguardando aprovação','producao',fila.length?'warn':'ok')+
+  line(falhas.length,'Falhas de postagem','producao',falhas.length?'crit':'ok')+
+  line(atras.length,'Pagamentos em atraso','administrativo',atras.length?'crit':'ok')+'</div></div></div>';
+ h+='<div class="grid g2"><div class="card"><h2>Decisões registradas</h2>'+(decid.length?'<div class="hist">'+decid.map(function(d){return '<div><time>'+e(d.x.t)+'</time><b>'+e(d.o.titulo)+'</b><br><span class="muted">'+e(d.x.x)+'</span></div>'}).join('')+'</div>':'<p class="muted">Nenhuma decisão registrada.</p>')+'</div>'+
+  '<div class="card"><h2>Tarefas abertas por pessoa</h2><div class="stack">'+Object.keys(PERFIS).map(function(k){var l=S.tarefas.filter(function(t){return t.quem===k&&!t.ok});return '<div><div class="row between"><b>'+PERFIS[k]+'</b><span class="n '+(l.length?'warn':'ok')+'">'+l.length+'</span></div>'+l.map(function(t){return '<div class="muted" style="font-size:14px">'+e(t.txt)+' · '+e(t.prazo)+'</div>'}).join('')+'</div>'}).join('')+'</div></div></div>';
+ return h;
+};
+
 R.oportunidades=function(){
  var tipos=['Todos','Palestra','Parceria','Imprensa','Mentoria'];
  var h=head('Oportunidades','Convites de palestra, parceria, imprensa e mentoria, do recebimento à decisão. Arraste um cartão para mudar a etapa ou abra a ficha.','<button class="btn pri" data-a="novaop">Registrar convite</button>');
@@ -417,7 +444,7 @@ R.contatos=function(){
  var extra=S.insc.map(function(i){return {nome:i.nome,org:i.cidade,tipo:'Inscrito no programa de ligações',origem:i.origem}});
  var all=S.contatos.concat(extra).filter(function(c){return !busca||(c.nome+c.org+c.tipo).toLowerCase().indexOf(busca.toLowerCase())>=0});
  var h=head('Contatos','Uma ficha por pessoa, com a origem e os registros ligados a ela. Quem chega por dois canais é confirmado antes de ser unificado.');
- h+='<div class="card"><div style="width:min(360px,100%);margin-bottom:12px"><input type="text" id="busca-ct" placeholder="Buscar por nome, organização ou tipo" value="'+e(busca)+'" aria-label="Buscar contato"></div><div class="tablewrap"><table><thead><tr><th>Nome</th><th>Organização ou cidade</th><th>Tipo</th><th>Origem</th><th>Registros ligados</th></tr></thead><tbody>'+all.map(function(c){var n=S.ops.filter(function(o){return o.contato===c.nome}).length+S.insc.filter(function(i){return i.nome===c.nome}).length;return '<tr><td><b>'+e(c.nome)+'</b></td><td>'+e(c.org)+'</td><td>'+e(c.tipo)+'</td><td>'+e(c.origem)+'</td><td class="num">'+n+'</td></tr>'}).join('')+'</tbody></table></div></div>';
+ h+='<div class="card"><div style="width:min(360px,100%);margin-bottom:12px"><input type="text" id="busca-ct" placeholder="Buscar por nome, organização ou tipo" value="'+e(busca)+'" aria-label="Buscar contato"></div><div class="tablewrap"><table><thead><tr><th>Nome</th><th>Organização ou cidade</th><th>Tipo</th><th>Origem</th><th>Registros ligados</th></tr></thead><tbody>'+all.map(function(c){var n=S.ops.filter(function(o){return o.contato===c.nome}).length+S.insc.filter(function(i){return i.nome===c.nome}).length;return '<tr class="clickable" data-a="contato" data-n="'+e(c.nome)+'" tabindex="0"><td><b>'+e(c.nome)+'</b></td><td>'+e(c.org)+'</td><td>'+e(c.tipo)+'</td><td>'+e(c.origem)+'</td><td class="num">'+n+'</td></tr>'}).join('')+'</tbody></table></div></div>';
  return h;
 };
 
@@ -448,7 +475,7 @@ R.agenda=function(){
 R.administrativo=function(){
  var tipos=['Todos','Contrato','Nota fiscal','Pagamento'],l=S.adm.filter(function(a){return tabAdm==='Todos'||a.tipo===tabAdm});
  var ab=S.adm.filter(function(a){return a.st==='A pagar'||a.st==='Em atraso'}).reduce(function(s,a){return s+a.valor},0);
- var h=head('Administrativo','Contratos, notas fiscais, pagamentos e fornecedores da operação, com o que está pendente e com quem.');
+ var h=head('Administrativo','Contratos, notas fiscais, pagamentos e fornecedores da operação, com o que está pendente e com quem.',(S.perfil==='caio'||S.perfil==='nayara')?'<button class="btn pri" data-a="novoadm">Novo registro</button>':'');
  h+='<div class="grid g3" style="margin-bottom:16px"><div class="card kpi"><div class="lab">A pagar</div><b>'+brl(ab)+'</b>'+src('Hub','agora','manual')+'</div><div class="card kpi"><div class="lab">Em atraso</div><b>'+S.adm.filter(function(a){return a.st==='Em atraso'}).length+'</b>'+src('Hub','agora','manual')+'</div><div class="card kpi"><div class="lab">Contratos em andamento</div><b>'+S.adm.filter(function(a){return a.tipo==='Contrato'&&a.st!=='Assinado'}).length+'</b>'+src('Hub','agora','manual')+'</div></div>';
  h+='<div class="tabs">'+tipos.map(function(t){return '<button class="'+(t===tabAdm?'on':'')+'" data-a="tadm" data-v="'+t+'">'+t+'</button>'}).join('')+'</div>';
  h+='<div class="card"><div class="tablewrap"><table><thead><tr><th>Tipo</th><th>Descrição</th><th>Fornecedor ou cliente</th><th class="num">Valor</th><th>Vencimento</th><th>Situação</th><th></th></tr></thead><tbody>'+l.map(function(a){var c=a.st==='Em atraso'?'crit':(a.st==='Pago'||a.st==='Assinado')?'ok':'warn',b='';
@@ -459,9 +486,9 @@ R.administrativo=function(){
 
 R.equipe=function(){
  var edita=S.perfil==='caio';
- var h=head('Equipe e permissões','Cada pessoa vê os módulos, as tarefas e os prazos da sua função. '+(edita?'Marque ou desmarque para mudar o acesso e troque o perfil no topo para conferir.':'Só a coordenação altera os acessos.'));
+ var h=head('Equipe e permissões','Cada pessoa vê os módulos, as tarefas e os prazos da sua função. '+(edita?'Marque ou desmarque para mudar o acesso e troque o perfil no topo para conferir.':'Só a coordenação altera os acessos.'),edita?'<button class="btn pri" data-a="novatarefa">Nova tarefa</button>':'');
  h+='<div class="card" style="margin-bottom:16px"><h2>Acesso por função</h2><div class="tablewrap"><table><thead><tr><th>Módulo</th>'+Object.keys(PERFIS).map(function(p){return '<th>'+PERFIS[p]+'</th>'}).join('')+'</tr></thead><tbody>'+VIEWS.map(function(v){return '<tr><td><b>'+v[1]+'</b></td>'+Object.keys(PERFIS).map(function(p){var on=S.perms[p].indexOf(v[0])>=0,lock=!edita||(p==='caio'&&v[0]==='equipe');return '<td><input type="checkbox" class="chk" id="pm-'+p+'-'+v[0]+'" aria-label="'+PERFIS[p]+' acessa '+v[1]+'" data-a="perm" data-p="'+p+'" data-v="'+v[0]+'" '+(on?'checked':'')+' '+(lock?'disabled':'')+'></td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div></div>';
- h+='<div class="grid g2">'+Object.keys(PERFIS).map(function(p){var l=S.tarefas.filter(function(t){return t.quem===p});return '<div class="card"><h2>'+PERFIS[p]+'</h2><div class="stack">'+(l.length?l.map(tarefa).join(''):'<p class="muted">Sem tarefas abertas.</p>')+'</div></div>'}).join('')+'</div>';
+ h+='<div class="grid g2">'+Object.keys(PERFIS).map(function(p){var l=S.tarefas.filter(function(t){return t.quem===p});return '<div class="card"><h2>'+PERFIS[p]+'</h2><div class="stack">'+(l.length?l.map(function(t){return edita?'<div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0">'+tarefa(t)+'</div><button class="btn sm ghost" data-a="edtarefa" data-id="'+t.id+'">Editar</button></div>':tarefa(t)}).join(''):'<p class="muted">Sem tarefas abertas.</p>')+'</div></div>'}).join('')+'</div>';
  return h;
 };
 
@@ -502,6 +529,18 @@ function fichaOp(id){var o=by(S.ops,id);if(!o)return;var pode=S.perfil==='caio';
  '<div><h3 style="margin-bottom:10px">Histórico</h3><div class="hist">'+o.hist.slice().reverse().map(function(x){return '<div><time>'+e(x.t)+' · '+e(x.q)+'</time>'+e(x.x)+'</div>'}).join('')+'</div></div>'+
  '<div><label for="nota-op">Registrar nota</label><textarea id="nota-op" rows="2" placeholder="Ex.: organizador confirmou o transporte"></textarea><button class="btn sm" style="margin-top:8px" data-a="nota" data-id="'+o.id+'">Salvar nota</button></div></div>');
 }
+function formTarefa(id){var t=id?by(S.tarefas,id):{quem:'caio',txt:'',prazo:DIAS[2]};if(!t)return;
+ modal('<h2>'+(id?'Editar tarefa':'Nova tarefa')+'</h2><form id="f-tf" class="form" data-id="'+(id||'')+'"><div class="full"><label for="ft-t">Tarefa</label><input type="text" id="ft-t" required value="'+e(t.txt)+'"></div><div><label for="ft-q">Responsável</label><select id="ft-q">'+Object.keys(PERFIS).map(function(k){return '<option value="'+k+'" '+(k===t.quem?'selected':'')+'>'+PERFIS[k]+'</option>'}).join('')+'</select></div><div><label for="ft-p">Prazo</label><select id="ft-p">'+DIAS.map(function(d){return '<option '+(d===t.prazo?'selected':'')+'>'+d+'</option>'}).join('')+'</select></div><div class="full row" style="justify-content:flex-end"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn pri" type="submit">'+(id?'Salvar tarefa':'Criar tarefa')+'</button></div></form>')}
+function formAdm(){modal('<h2>Novo registro</h2><form id="f-adm" class="form"><div><label for="fd-tipo">Tipo</label><select id="fd-tipo"><option>Contrato</option><option>Nota fiscal</option><option>Pagamento</option></select></div><div><label for="fd-v">Valor em reais</label><input type="number" id="fd-v" min="0" step="0.01" required></div><div class="full"><label for="fd-d">Descrição</label><input type="text" id="fd-d" required></div><div><label for="fd-f">Fornecedor ou cliente</label><input type="text" id="fd-f" required></div><div><label for="fd-venc">Vencimento</label><input type="date" id="fd-venc" required></div><div class="full row" style="justify-content:flex-end"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn pri" type="submit">Registrar</button></div></form>')}
+function fichaContato(n){var c=S.contatos.filter(function(x){return x.nome===n})[0],i0=S.insc.filter(function(x){return x.nome===n})[0];
+ if(!c&&i0)c={nome:n,org:i0.cidade,tipo:'Inscrito no programa de ligações',origem:i0.origem};if(!c)return;
+ var ops=S.ops.filter(function(o){return o.contato===n}),ins=S.insc.filter(function(x){return x.nome===n}),ag=S.agenda.filter(function(a){return a.avisar.indexOf(n)>=0});
+ openDrawer('<header><div><span class="pill">'+e(c.tipo)+'</span><h2 style="margin-top:8px">'+e(c.nome)+'</h2></div><button class="btn sm" data-a="close">Fechar</button></header><div class="body">'+
+  '<dl class="dl"><dt>Organização ou cidade</dt><dd>'+e(c.org)+'</dd><dt>Origem</dt><dd>'+e(c.origem)+'</dd><dt>Registros ligados</dt><dd>'+(ops.length+ins.length)+'</dd></dl>'+
+  '<div><h3 style="margin-bottom:8px">Oportunidades</h3><div class="stack">'+(ops.length?ops.map(function(o){return '<div class="item clickable" data-a="op" data-id="'+o.id+'"><div class="row between"><b>'+e(o.titulo)+'</b>'+pillEt(o.etapa)+'</div><div class="muted">'+o.id+' · '+dt(o.data)+' · '+brl(o.valor)+'</div></div>'}).join(''):'<p class="muted" style="margin:0">Nenhuma oportunidade ligada.</p>')+'</div></div>'+
+  '<div><h3 style="margin-bottom:8px">Programa de ligações</h3><div class="stack">'+(ins.length?ins.map(function(x){return '<div class="item clickable" data-a="insc" data-id="'+x.id+'"><div class="row between"><b>'+e(x.tema)+'</b><span class="pill">'+LIG[x.etapa]+'</span></div><div class="muted">'+x.id+' · autorização '+(x.aut==='recebida'?'recebida':'pendente')+'</div></div>'}).join(''):'<p class="muted" style="margin:0">Nenhuma inscrição ligada.</p>')+'</div></div>'+
+  (ag.length?'<div><h3 style="margin-bottom:8px">Na agenda</h3><div class="stack">'+ag.map(function(a){return '<div class="muted">'+DIAS[a.dia]+', '+a.hora+' · '+e(a.titulo)+'</div>'}).join('')+'</div></div>':'')+
+ '</div>')}
 function fichaInsc(id){var i=by(S.insc,id);if(!i)return;var pode=S.perfil==='caio';var bloqueia=i.etapa===2&&i.aut==='pendente';
  openDrawer('<header><div><span class="pill">'+i.id+'</span><h2 style="margin-top:8px">'+e(i.nome)+'</h2></div><button class="btn sm" data-a="close">Fechar</button></header><div class="body">'+
  '<div>'+LIG[i.etapa]+'<div class="steps">'+LIG.map(function(_,k){return '<span class="'+(k<=i.etapa?'d':'')+'"></span>'}).join('')+'</div></div>'+
@@ -523,7 +562,8 @@ var A={
  menu:function(){$('side').classList.toggle('open');$('shade').classList.toggle('open',$('side').classList.contains('open'))},
  close:closeAll,
  reset:function(){S=seed();S.perfil=eu;save();closeAll();location.hash='#visao';route();toast('Demonstração restaurada ao estado inicial.')},
- op:function(d){fichaOp(d.id)}, insc:function(d){fichaInsc(d.id)},
+ op:function(d){fichaOp(d.id)}, contato:function(d){fichaContato(d.n)},
+ novatarefa:function(){formTarefa()}, edtarefa:function(d){formTarefa(d.id)}, novoadm:formAdm, insc:function(d){fichaInsc(d.id)},
  novaop:formOp, novainsc:formInsc, novaprod:formProd, remarcar:function(d){formAg(d.id)},
  fop:function(d){fOp=d.v;render()}, tmet:function(d){tabMet=d.v;render()}, tadm:function(d){tabAdm=d.v;render()},
  dec:function(d){var o=by(S.ops,d.id);if(!o||S.perfil!=='rafael')return;
@@ -545,7 +585,7 @@ var A={
  assinar:function(d){var a=by(S.adm,d.id);if(!a)return;a.st='Assinado';save();render();toast('Contrato marcado como assinado.')}
 };
 document.addEventListener('click',function(ev){var t=ev.target.closest('[data-a]');if(!t)return;var a=t.getAttribute('data-a');if(t.tagName==='INPUT')return;if(A[a]){if(t.tagName==='A')return;A[a](t.dataset)}});
-document.addEventListener('keydown',function(ev){if(ev.key==='Escape')closeAll();if(ev.key==='Enter'){var t=ev.target.closest('.kcard,[data-a="insc"]');if(t&&A[t.dataset.a])A[t.dataset.a](t.dataset)}});
+document.addEventListener('keydown',function(ev){if(ev.key==='Escape')closeAll();if(ev.key==='Enter'){var t=ev.target.closest('.kcard,[data-a="insc"],[data-a="contato"]');if(t&&A[t.dataset.a])A[t.dataset.a](t.dataset)}});
 document.addEventListener('change',function(ev){var t=ev.target;
  if(t.id==='perfil'){eu=S.perfil=t.value;localStorage.setItem(KEY+'-login',eu);closeAll();var a=allowed();if(a.indexOf(cur)<0)location.hash='#'+a[0];route();toast('Vendo como '+PERFIS[eu]+'.');return}
  if(t.id==='sel-etapa'){var o=by(S.ops,t.dataset.id);if(o){o.etapa=+t.value;log(o,'Etapa alterada para '+ETAPAS[o.etapa]+'.');save();render();fichaOp(o.id)}return}
@@ -560,6 +600,10 @@ document.addEventListener('submit',function(ev){ev.preventDefault();var f=ev.tar
  if(f.id==='f-op'){var falt=[];if(!$('fo-data').value)falt.push('Data do evento');if(!$('fo-tema').value)falt.push('Tema');if(!$('fo-val').value)falt.push('Orçamento confirmado');
   var o={id:nextId(S.ops,'OP',3),titulo:$('fo-t').value,tipo:$('fo-tipo').value,org:$('fo-org').value,contato:$('fo-ct').value||'A confirmar',origem:$('fo-or').value,data:$('fo-data').value,tema:$('fo-tema').value||'A decidir',publico:$('fo-pub').value,valor:+$('fo-val').value||0,etapa:0,prazo:'2026-12-18',faltam:falt,hist:[]};log(o,'Convite registrado. Origem: '+o.origem+'.');S.ops.push(o);
   if(o.contato!=='A confirmar')S.contatos.push({nome:o.contato,org:o.org,tipo:'Contato de '+o.tipo.toLowerCase(),origem:o.origem});save();closeAll();render();toast('Convite '+o.id+' registrado em Recebido.')}
+ if(f.id==='f-tf'){var t=f.dataset.id?by(S.tarefas,f.dataset.id):{id:'T'+(S.tarefas.reduce(function(m,x){return Math.max(m,+x.id.slice(1)||0)},0)+1),ok:false};if(!f.dataset.id)S.tarefas.push(t);
+  t.txt=$('ft-t').value.trim();t.quem=$('ft-q').value;t.prazo=$('ft-p').value;save();closeAll();render();toast(f.dataset.id?'Tarefa atualizada.':'Tarefa criada para '+PERFIS[t.quem]+'.')}
+ if(f.id==='f-adm'){var tp=$('fd-tipo').value,vc=$('fd-venc').value,a={id:nextId(S.adm,'AD',2),tipo:tp,desc:$('fd-d').value.trim(),forn:$('fd-f').value.trim(),valor:+$('fd-v').value,venc:vc,
+  st:tp==='Contrato'?'Em revisão':vc<'2026-12-15'?'Em atraso':'A pagar'};S.adm.push(a);save();closeAll();render();toast(a.tipo+' '+a.id+' registrado.')}
  if(f.id==='f-in'){var i={id:nextId(S.insc,'LG',3),nome:$('fi-n').value,cidade:$('fi-c').value||'—',origem:$('fi-o').value,tema:$('fi-t').value,etapa:0,aut:'pendente',horario:'',episodio:'',corte:''};S.insc.unshift(i);save();closeAll();render();toast('Inscrição '+i.id+' registrada.')}
  if(f.id==='f-pr'){var p={id:nextId(S.prods,'PR',2),nome:$('fp-d').value+'_'+$('fp-n').value.trim().replace(/\s+/g,'-'),frente:$('fp-f').value};S.prods.unshift(p);prodSel=p.id;save();closeAll();render();toast('Produção criada com as cinco pastas no acervo.')}
  if(f.id==='f-ag'){var a=by(S.agenda,f.dataset.id);if(a){var de=DIAS[a.dia]+', '+a.hora;a.dia=+$('fa-d').value;a.hora=$('fa-h').value;S.avisos.unshift({t:agora(),x:a.titulo+': de '+de+' para '+DIAS[a.dia]+', '+a.hora+'. Avisar: '+a.avisar.join(', ')+'.'});save();closeAll();render();toast('Horário atualizado. '+a.avisar.length+' pessoas na lista de aviso.')}}
