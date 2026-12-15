@@ -322,7 +322,7 @@ var IG=null;
 function num(n){return n==null?'—':Number(n).toLocaleString('pt-BR')}
 function igKpi(){return IG?{v:num(IG.seguidores),d:'@'+IG.username+' · '+num(IG.publicacoes)+' publicações',f:'Instagram API',q:IG.hora,st:'live'}:{v:'440 mil',d:'+6.300 em 30 dias',f:'Instagram Insights',q:'15/12, 08:00',st:'api'}}
 function puxarIG(){fetch(SB.split('/rest/')[0]+'/functions/v1/instagram',{headers:{apikey:SBH.apikey}}).then(function(r){return r.json()}).then(function(d){if(d.erro||!d.username)throw new Error(d.erro);
- var t=new Date(d.atualizado),soma=function(k){return d.posts.reduce(function(s,x){return s+(x[k]||0)},0)};
+ var t=new Date(d.atualizado),soma=function(k){return d.posts.some(function(x){return x[k]!=null})?d.posts.reduce(function(s,x){return s+(x[k]||0)},0):null};
  IG=d;IG.hora=String(t.getDate()).padStart(2,'0')+'/'+String(t.getMonth()+1).padStart(2,'0')+', '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
  MET.Instagram.k=[['Seguidores',num(d.seguidores)],['Alcance em 28 dias',num(d.alcance28)],['Compartilhamentos, últimas '+d.posts.length,num(soma('shares'))],['Salvamentos, últimas '+d.posts.length,num(soma('saved'))]];
  MET.Instagram.p=d.posts.map(function(x){return [(x.caption||'Sem legenda').split('\n')[0].slice(0,60),x.media_product_type==='REELS'?'Reels':x.media_type==='CAROUSEL_ALBUM'?'Carrossel':x.media_type==='VIDEO'?'Vídeo':'Foto',num(x.reach),num(x.shares),num(x.saved)]});
