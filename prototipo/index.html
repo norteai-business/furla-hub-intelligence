@@ -176,7 +176,13 @@ tr.clickable:hover td{background:var(--surface2)}
       <button class="btn sm menu" data-a="menu" id="btn-menu" aria-label="Abrir menu">Menu</button>
       <div class="grow muted" id="crumb">Semana de 14 a 20 de dezembro de 2026</div>
       <span class="demo">Dados de demonstração</span>
-      <span id="quem" class="muted"></span>
+      <label for="perfil" style="margin:0">Ver como</label>
+      <select id="perfil" class="inline" aria-label="Perfil de acesso">
+        <option value="rafael">Rafael · Decisor</option>
+        <option value="caio">Caio · Coordenação</option>
+        <option value="nayara">Nayara · Administrativo</option>
+        <option value="editor">Editor de cortes</option>
+      </select>
       <button class="btn sm ghost" data-a="sair">Sair</button>
     </div>
     <main class="view" id="view"><div class="wrap"><div class="head"><div><h1>Furla Intelligence Hub</h1><p>Carregando a demonstração.</p></div></div></div></main>
@@ -285,7 +291,6 @@ var S;
 var SB='https://xkippechvesmexmelxjk.supabase.co/rest/v1/hub_estado?id=eq.1',SBH={apikey:'sb_publishable_C-C4i7qmFifSJEOt_97-2g_hM468-1z','Content-Type':'application/json'};
 // shortcut: login só pelo nome, sem senha, para a apresentação. Trocar por Supabase Auth com senha antes de usar dados reais.
 var LOGINS={rafaellogin:'rafael',caiologin:'caio',nayaralogin:'nayara',editorlogin:'editor'};
-var ROTULO={rafael:'Rafael · Decisor',caio:'Caio · Coordenação',nayara:'Nayara · Administrativo',editor:'Editor de cortes'};
 var eu=localStorage.getItem(KEY+'-login'),ver=0,busy=false,pend=false;
 function api(m,q,b){return fetch(SB+q,{method:m,headers:Object.assign({Prefer:'return=representation'},SBH),body:b&&JSON.stringify(b),cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
 function dados(){var d=Object.assign({},S);delete d.perfil;return d}
@@ -328,7 +333,7 @@ function counts(){return {
  administrativo:S.adm.filter(function(a){return a.st==='Em atraso'}).length
 };}
 function nav(){var c=counts(),a=allowed();$('nav').innerHTML=VIEWS.filter(function(v){return a.indexOf(v[0])>=0}).map(function(v){
- return '<a href="#'+v[0]+'" class="'+(v[0]===cur?'on':'')+'">'+v[1]+(c[v[0]]?'<i>'+c[v[0]]+'</i>':'')+'</a>'}).join('');$('quem').textContent=ROTULO[S.perfil]}
+ return '<a href="#'+v[0]+'" class="'+(v[0]===cur?'on':'')+'">'+v[1]+(c[v[0]]?'<i>'+c[v[0]]+'</i>':'')+'</a>'}).join('');$('perfil').value=S.perfil}
 function route(){if(!S)return;var h=(location.hash||'').replace('#',''),a=allowed();cur=a.indexOf(h)>=0?h:a[0];render()}
 function render(){nav();var f=R[cur]||R.visao;$('view').innerHTML='<div class="wrap">'+f()+'</div>';$('side').classList.remove('open')}
 
@@ -542,6 +547,7 @@ var A={
 document.addEventListener('click',function(ev){var t=ev.target.closest('[data-a]');if(!t)return;var a=t.getAttribute('data-a');if(t.tagName==='INPUT')return;if(A[a]){if(t.tagName==='A')return;A[a](t.dataset)}});
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape')closeAll();if(ev.key==='Enter'){var t=ev.target.closest('.kcard,[data-a="insc"]');if(t&&A[t.dataset.a])A[t.dataset.a](t.dataset)}});
 document.addEventListener('change',function(ev){var t=ev.target;
+ if(t.id==='perfil'){eu=S.perfil=t.value;localStorage.setItem(KEY+'-login',eu);closeAll();var a=allowed();if(a.indexOf(cur)<0)location.hash='#'+a[0];route();toast('Vendo como '+PERFIS[eu]+'.');return}
  if(t.id==='sel-etapa'){var o=by(S.ops,t.dataset.id);if(o){o.etapa=+t.value;log(o,'Etapa alterada para '+ETAPAS[o.etapa]+'.');save();render();fichaOp(o.id)}return}
  if(t.id==='sel-prod'){prodSel=t.value;render();return}
  var a=t.getAttribute('data-a');
