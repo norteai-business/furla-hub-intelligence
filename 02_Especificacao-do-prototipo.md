@@ -124,7 +124,7 @@ Todos os registros ficam no objeto de estado `S`.
 
 ## O que não está no protótipo
 
-- Mídia paga, Furla News e comunidade.
+- Furla News e comunidade.
 - Editor do site público.
 - Edição de vídeo por IA e publicação real.
 - Login, banco de dados e controle de acesso real.
@@ -136,3 +136,4 @@ Todos os registros ficam no objeto de estado `S`.
 - **Administrativo**: coordenação e administrativo cadastram contrato, nota fiscal ou pagamento. Contrato entra como "Em revisão"; nota e pagamento vencidos antes de 15/12/2026 entram como "Em atraso".
 - **Ficha de contato**: clicar em um contato abre oportunidades, inscrições e compromissos ligados a ele.
 - **Estado compartilhado**: o estado fica na tabela `hub_estado` do Supabase (`supabase/schema.sql`), com login por nome para a apresentação.
+- **Mídia paga (`midia`)**: alcance, frequência, CTR, CPC, custo por inscrição e investido dos últimos 30 dias pela Marketing API da Meta (função `instagram`, token EAA com `ads_read`). Sem conexão, os indicadores aparecem como "conexão prevista".

@@ -26,7 +26,6 @@ Se um ponto pedir uma decisão que não está nesta pasta, pare e pergunte antes
 Lista de pendências para quando o desenvolvedor pedir a evolução do protótipo.
 
 - Trocar os dados fictícios pelos reais quando a usuária os fornecer (nomes de organizadores, valores, números dos canais). Enquanto não fornecer, mantenha os fictícios. Já são reais os totais de seguidores: Instagram 440 mil, YouTube 25,7 mil inscritos e LinkedIn 74.491.
-- Módulo de mídia paga: alcance, frequência, CTR, CPC e custo por inscrição, com o rótulo "conexão prevista".
 - Módulo Furla News e comunidade: cliques no convite, novas adesões e crescimento da base.
 - Editor do site público: trocar chamada, vídeo e botão da home sem mexer em código, com pré-visualização.
 
