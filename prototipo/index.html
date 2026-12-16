@@ -307,7 +307,7 @@ function flush(){busy=true;pend=false;
 function conferir(){if(!eu||busy||pend||document.visibilityState!=='visible'||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')||$('modal').classList.contains('open'))return;
  api('GET','&select=versao').then(function(r){if(r.length&&r[0].versao>ver)return puxar().then(render)}).catch(function(){})}
 function entrar(){$('login').classList.remove('open');$('view').innerHTML='<div class="wrap"><p class="muted">Carregando o Hub.</p></div>';
- puxar().then(function(){route();puxarIG()}).catch(function(){$('view').innerHTML='<div class="wrap"><div class="card"><h2>Não foi possível abrir o Hub</h2><p class="muted">O banco de dados não respondeu. Confira a conexão e recarregue a página.</p></div></div>'})}
+ puxar().then(function(){route();puxarIG();puxarYT()}).catch(function(){$('view').innerHTML='<div class="wrap"><div class="card"><h2>Não foi possível abrir o Hub</h2><p class="muted">O banco de dados não respondeu. Confira a conexão e recarregue a página.</p></div></div>'})}
 function $(id){return document.getElementById(id)}
 function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function brl(v){return v?'R$ '+Number(v).toLocaleString('pt-BR'):'Sem cachê'}
@@ -321,12 +321,23 @@ function src(fonte,quando,estado){return '<div class="src">Fonte: '+e(fonte)+' �
 var IG=null;
 function num(n){return n==null?'—':Number(n).toLocaleString('pt-BR')}
 function igKpi(){return IG?{v:num(IG.seguidores),d:'@'+IG.username+' · '+num(IG.publicacoes)+' publicações',f:'Instagram API',q:IG.hora,st:'live'}:{v:'440 mil',d:'+6.300 em 30 dias',f:'Instagram Insights',q:'15/12, 08:00',st:'api'}}
-function puxarIG(){fetch(SB.split('/rest/')[0]+'/functions/v1/instagram',{headers:{apikey:SBH.apikey}}).then(function(r){return r.json()}).then(function(d){if(d.erro||!d.username)throw new Error(d.erro);
- var t=new Date(d.atualizado),soma=function(k){return d.posts.some(function(x){return x[k]!=null})?d.posts.reduce(function(s,x){return s+(x[k]||0)},0):null};
- IG=d;IG.hora=String(t.getDate()).padStart(2,'0')+'/'+String(t.getMonth()+1).padStart(2,'0')+', '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+function hora(iso){var t=new Date(iso);return String(t.getDate()).padStart(2,'0')+'/'+String(t.getMonth()+1).padStart(2,'0')+', '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')}
+// chama uma Edge Function; se falhar, o Hub continua com os números de demonstração
+function integra(nome,ok){fetch(SB.split('/rest/')[0]+'/functions/v1/'+nome,{headers:{apikey:SBH.apikey}}).then(function(r){return r.json()}).then(function(d){if(d.erro)throw new Error(d.erro);ok(d);if(S)render()}).catch(function(){})}
+function puxarIG(){integra('instagram',function(d){
+ var soma=function(k){return d.posts.some(function(x){return x[k]!=null})?d.posts.reduce(function(s,x){return s+(x[k]||0)},0):null};
+ IG=d;IG.hora=hora(d.atualizado);
  MET.Instagram.k=[['Seguidores',num(d.seguidores)],['Alcance em 28 dias',num(d.alcance28)],['Compartilhamentos, últimas '+d.posts.length,num(soma('shares'))],['Salvamentos, últimas '+d.posts.length,num(soma('saved'))]];
  MET.Instagram.p=d.posts.map(function(x){return [(x.caption||'Sem legenda').split('\n')[0].slice(0,60),x.media_product_type==='REELS'?'Reels':x.media_type==='CAROUSEL_ALBUM'?'Carrossel':x.media_type==='VIDEO'?'Vídeo':'Foto',num(x.reach),num(x.shares),num(x.saved)]});
- MET.Instagram.f='Instagram API (@'+d.username+')';MET.Instagram.live=IG.hora;if(S)render()}).catch(function(){/* sem token ou API fora: continua com os números de demonstração */})}
+ MET.Instagram.f='Instagram API (@'+d.username+')';MET.Instagram.live=IG.hora})}
+var YT=null;
+function ytKpi(){return YT?{v:num(YT.inscritos),d:YT.handle+' · '+num(YT.videos)+' vídeos',f:'YouTube Data API',q:YT.hora,st:'live'}:{v:'25,7 mil',d:'+410 em 30 dias',f:'YouTube Studio',q:'15/12, 08:00',st:'api'}}
+function puxarYT(){integra('youtube',function(d){YT=d;YT.hora=hora(d.atualizado);
+ var soma=d.posts.reduce(function(s,x){return s+(x.views||0)},0);
+ MET.YouTube.k=[['Inscritos',num(d.inscritos)],['Visualizações do canal',num(d.visualizacoes)],['Vídeos publicados',num(d.videos)],['Visualizações, últimos '+d.posts.length,num(soma)]];
+ MET.YouTube.c=['Vídeo','Publicado em','Visualizações','Curtidas','Comentários'];
+ MET.YouTube.p=d.posts.map(function(x){return [x.titulo.slice(0,60),dt(x.publicado.slice(0,10)),num(x.views),num(x.likes),num(x.comentarios)]});
+ MET.YouTube.f='YouTube Data API ('+d.handle+')';MET.YouTube.live=YT.hora})}
 function spark(vals,w,h){var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),r=mx-mn||1,pts=vals.map(function(v,i){return [(i/(vals.length-1))*(w-8)+4,h-6-((v-mn)/r)*(h-14)]});
  var d=pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}).join(' '),last=pts[pts.length-1];
  return '<svg viewBox="0 0 '+w+' '+h+'" width="100%" height="'+h+'" preserveAspectRatio="none" role="img" aria-label="Evolução no período"><path d="'+d+' L'+last[0]+' '+h+' L4 '+h+' Z" fill="rgba(47,125,85,.18)"/><path d="'+d+'" fill="none" stroke="#86CFA6" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="'+last[0]+'" cy="'+last[1]+'" r="3.5" fill="#86CFA6"/></svg>'}
@@ -358,7 +369,7 @@ R.visao=function(){
  var h=head(p==='rafael'?'Visão executiva':'Visão da semana',p==='rafael'?'O que depende de você, como a marca cresceu e o que vem nos próximos dias.':'O resumo que vai para a reunião com o Rafael, com o que está pendente em cada frente.');
  var K='<div class="grid g4" style="margin-bottom:16px">'+
   (function(g){return '<div class="card kpi"><div class="lab">Seguidores no Instagram</div><b>'+g.v+'</b><div class="delta">'+e(g.d)+'</div>'+src(g.f,g.q,g.st)+'</div>'})(igKpi())+
-  '<div class="card kpi"><div class="lab">Inscritos no YouTube</div><b>25,7 mil</b><div class="delta">+410 em 30 dias</div>'+src('YouTube Studio','15/12, 08:00','api')+'</div>'+
+  (function(g){return '<div class="card kpi"><div class="lab">Inscritos no YouTube</div><b>'+g.v+'</b><div class="delta">'+e(g.d)+'</div>'+src(g.f,g.q,g.st)+'</div>'})(ytKpi())+
   '<div class="card kpi"><div class="lab">Inscrições no programa de ligações</div><b>'+S.insc.length+'</b><div class="delta">'+S.insc.filter(function(i){return i.etapa===0}).length+' novas esta semana</div>'+src('Hub','agora','manual')+'</div>'+
   '<div class="card kpi"><div class="lab">Valor em negociação</div><b>'+brl(S.ops.filter(function(o){return o.etapa<5}).reduce(function(s,o){return s+o.valor},0)).replace('R$ ','R$ ')+'</b><div class="delta">'+S.ops.filter(function(o){return o.etapa<5}).length+' oportunidades abertas</div>'+src('Hub','agora','manual')+'</div></div>';
  var D='<div class="grid g21" style="margin-bottom:16px"><div class="card"><div class="row between"><h2>Decisões que aguardam o Rafael</h2><span class="n '+(dec.length?'warn':'ok')+'">'+dec.length+' pendentes</span></div><div class="stack">';
@@ -388,7 +399,7 @@ R.resumo=function(){
  var h=head('Resumo semanal','Semana de 14 a 20 de dezembro de 2026. A evolução dos resultados e o que precisa de ação, para a reunião com o Rafael.');
  h+='<div class="grid g21" style="margin-bottom:16px"><div class="card"><h2>Resultados</h2><div class="tablewrap"><table><thead><tr><th>Indicador</th><th class="num">Agora</th><th>Evolução</th><th>Fonte</th></tr></thead><tbody>'+
   [(function(g){return ['Seguidores no Instagram',g.v,g.d,g.f+' · '+(IG?'conectado':'conexão prevista')]})(igKpi()),
-   ['Inscritos no YouTube','25,7 mil','+410 em 30 dias','YouTube Studio · conexão prevista'],
+   (function(g){return ['Inscritos no YouTube',g.v,g.d,g.f+' · '+(YT?'conectado':'conexão prevista')]})(ytKpi()),
    ['Seguidores no LinkedIn','74.491','—','LinkedIn · registro manual'],
    ['Inscrições no programa de ligações',String(S.insc.length),S.insc.filter(function(i){return i.etapa===0}).length+' novas esta semana','Hub · registro no Hub'],
    ['Valor em negociação',brl(abertas.reduce(function(t,o){return t+o.valor},0)),abertas.length+' oportunidades abertas','Hub · registro no Hub'],
