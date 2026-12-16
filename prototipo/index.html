@@ -334,9 +334,9 @@ var YT=null;
 function ytKpi(){return YT?{v:num(YT.inscritos),d:YT.handle+' · '+num(YT.videos)+' vídeos',f:'YouTube Data API',q:YT.hora,st:'live'}:{v:'25,7 mil',d:'+410 em 30 dias',f:'YouTube Studio',q:'15/12, 08:00',st:'api'}}
 function puxarYT(){integra('youtube',function(d){YT=d;YT.hora=hora(d.atualizado);
  var soma=d.posts.reduce(function(s,x){return s+(x.views||0)},0);
- MET.YouTube.k=[['Inscritos',num(d.inscritos)],['Visualizações do canal',num(d.visualizacoes)],['Vídeos publicados',num(d.videos)],['Visualizações, últimos '+d.posts.length,num(soma)]];
+ MET.YouTube.k=[['Inscritos',num(d.inscritos)],['Visualizações do canal',num(d.visualizacoes)],['Vídeos publicados',num(d.videos)],['Visualizações, últimos '+(d.posts.length||'vídeos'),d.posts.length?num(soma):'—']];
  MET.YouTube.c=['Vídeo','Publicado em','Visualizações','Curtidas','Comentários'];
- MET.YouTube.p=d.posts.map(function(x){return [x.titulo.slice(0,60),dt(x.publicado.slice(0,10)),num(x.views),num(x.likes),num(x.comentarios)]});
+ MET.YouTube.p=d.posts.length?d.posts.map(function(x){return [x.titulo.slice(0,60),dt(x.publicado.slice(0,10)),num(x.views),num(x.likes),num(x.comentarios)]}):[['Nenhum vídeo público no canal','','','','']];
  MET.YouTube.f='YouTube Data API ('+d.handle+')';MET.YouTube.live=YT.hora})}
 function spark(vals,w,h){var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),r=mx-mn||1,pts=vals.map(function(v,i){return [(i/(vals.length-1))*(w-8)+4,h-6-((v-mn)/r)*(h-14)]});
  var d=pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}).join(' '),last=pts[pts.length-1];
