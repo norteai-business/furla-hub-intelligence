@@ -25,3 +25,14 @@ create policy "gravar estado" on public.hub_estado for update to anon, authentic
 
 revoke all on public.hub_estado from anon, authenticated;
 grant select, update on public.hub_estado to anon, authenticated;
+
+-- Conta Google conectada (Agenda e Drive). Só as Edge Functions leem, com a service role:
+-- RLS ligado e nenhuma política, então a chave publishable não vê nem grava esta tabela.
+create table if not exists public.google_token (
+  id int primary key check (id = 1),
+  refresh_token text not null,
+  escopo text,
+  atualizado_em timestamptz not null default now()
+);
+alter table public.google_token enable row level security;
+revoke all on public.google_token from anon, authenticated;
