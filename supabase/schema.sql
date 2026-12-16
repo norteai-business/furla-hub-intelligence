@@ -36,3 +36,5 @@ create table if not exists public.google_token (
 );
 alter table public.google_token enable row level security;
 revoke all on public.google_token from anon, authenticated;
+-- a service role (usada pelas Edge Functions) precisa de permissão explícita na tabela
+grant select, insert, update on public.google_token to service_role;
