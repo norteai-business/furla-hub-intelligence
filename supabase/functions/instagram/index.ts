@@ -15,7 +15,8 @@ Deno.serve(async (req) => {
 
   // token EAA (login do Facebook/Unified Login) usa graph.facebook.com; token IGAA (login do Instagram) usa graph.instagram.com
   const fb = token.startsWith("EAA");
-  const G = fb ? "https://graph.facebook.com" : "https://graph.instagram.com";
+  // a Marketing API recusa a versão padrão antiga do app, então as chamadas ao Facebook fixam a versão
+  const G = fb ? "https://graph.facebook.com/v27.0" : "https://graph.instagram.com";
   const get = async (path: string) => {
     const r = await fetch(`${G}/${path}${path.includes("?") ? "&" : "?"}access_token=${token}`);
     const j = await r.json();
