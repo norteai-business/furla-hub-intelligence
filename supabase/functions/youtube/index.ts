@@ -25,8 +25,12 @@ Deno.serve(async (req) => {
     const filtro = canal.startsWith("@") ? `forHandle=${encodeURIComponent(canal)}` : `id=${encodeURIComponent(canal)}`;
     const ch = (await get(`channels?part=snippet,statistics,contentDetails&${filtro}`)).items?.[0];
     if (!ch) throw new Error(`Canal ${canal} não encontrado`);
-    const ids = ((await get(`playlistItems?part=contentDetails&maxResults=6&playlistId=${ch.contentDetails.relatedPlaylists.uploads}`)).items ?? [])
-      .map((i: { contentDetails: { videoId: string } }) => i.contentDetails.videoId);
+    // canal sem vídeos públicos não tem a playlist de envios: segue com a lista vazia
+    let ids: string[] = [];
+    try {
+      ids = ((await get(`playlistItems?part=contentDetails&maxResults=6&playlistId=${ch.contentDetails.relatedPlaylists.uploads}`)).items ?? [])
+        .map((i: { contentDetails: { videoId: string } }) => i.contentDetails.videoId);
+    } catch { /* sem vídeos */ }
     const videos = ids.length ? (await get(`videos?part=snippet,statistics&id=${ids.join(",")}`)).items ?? [] : [];
     const n = (v?: string) => (v == null ? null : Number(v));
 
