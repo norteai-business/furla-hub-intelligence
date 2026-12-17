@@ -200,7 +200,9 @@ Deno.serve(async (req) => {
     if (acao === "publicar") {
       if (!ID.test(b.projeto ?? "") || !ID.test(b.clip ?? "") || !b.conta || !String(b.titulo ?? "").trim()) return json({ erro: "Dados inválidos" }, 400);
       // confere no estado salvo do Hub que o corte foi aprovado por uma pessoa antes de postar
-      const est = await (await fetch(`${SUPA}/rest/v1/hub_estado?id=eq.1&select=dados`, { headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` } })).json();
+      const lido = await fetch(`${SUPA}/rest/v1/hub_estado?id=eq.1&select=dados`, { headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` } });
+      const est = await lido.json();
+      if (!lido.ok) throw new Error(`Não foi possível conferir a aprovação no banco (HTTP ${lido.status}). Rode o grant de hub_estado do schema.sql`);
       const ok = (est[0]?.dados?.pecas ?? []).some((x: { st: number; opus?: { projeto: string; clip: string } }) => x.opus?.projeto === b.projeto && x.opus?.clip === b.clip && x.st >= 3);
       if (!ok) return json({ erro: "Só cortes aprovados no Hub podem ser publicados" }, 403);
       const corpo: Record<string, unknown> = {

@@ -25,6 +25,7 @@ create policy "gravar estado" on public.hub_estado for update to anon, authentic
 
 revoke all on public.hub_estado from anon, authenticated;
 grant select, update on public.hub_estado to anon, authenticated;
+grant select on public.hub_estado to service_role;  -- a função google confere a aprovação antes de publicar
 
 -- Conta Google conectada (Agenda e Drive). Só as Edge Functions leem, com a service role:
 -- RLS ligado e nenhuma política, então a chave publishable não vê nem grava esta tabela.
