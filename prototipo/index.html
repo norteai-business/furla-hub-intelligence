@@ -155,6 +155,22 @@ tr.clickable:hover td{background:var(--surface2)}
 .dl dd{margin:0}
 .hist{border-left:2px solid var(--line2);padding-left:12px;display:flex;flex-direction:column;gap:8px;font-size:14px}
 .hist time{color:var(--muted);font-size:12px;display:block}
+.parecer .rec{margin:8px 0 12px;font-size:15px}
+/* em telas médias o selo do parecer perde o prefixo, para o Início do Rafael continuar em uma tela */
+@media (min-width:1001px) and (max-width:1560px){.home .pp{display:none}}
+.rasc{white-space:pre-wrap;font:inherit;margin:10px 0;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;max-height:260px;overflow:auto}
+.reuniao{position:fixed;inset:0;background:var(--bg);z-index:45;display:none;flex-direction:column}
+.reuniao.open{display:flex}
+.reuniao .rtop,.reuniao .rnav{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 32px;color:var(--muted);font-size:13px}
+.reuniao .rtop{border-bottom:1px solid var(--line)}
+.reuniao .rnav{border-top:1px solid var(--line)}
+.reuniao .rbody{flex:1;overflow:auto;padding:40px 32px;display:flex;justify-content:center}
+.reuniao .rin{width:min(1100px,100%);display:flex;flex-direction:column;gap:20px}
+.reuniao h1{font-size:40px;line-height:1.15}
+.reuniao .big{font:500 40px/1.1 var(--display);font-variant-numeric:tabular-nums;margin:6px 0}
+.reuniao .item b.t{font-size:17px}
+.reuniao .etapas{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+@media (max-width:760px){.reuniao .rtop,.reuniao .rnav{padding:12px 16px}.reuniao .rbody{padding:24px 16px}.reuniao h1{font-size:28px}.reuniao .big{font-size:30px}}
 .modal{position:fixed;inset:0;display:none;place-items:center;z-index:40;padding:16px}
 .modal.open{display:grid}
 .modal .box{background:var(--surface);border:1px solid var(--line2);border-radius:14px;padding:24px;width:min(560px,100%);max-height:90vh;overflow:auto}
@@ -217,6 +233,7 @@ tr.clickable:hover td{background:var(--surface2)}
 <div class="shade" id="shade" data-a="close"></div>
 <aside class="drawer" id="drawer" aria-label="Ficha"></aside>
 <div class="modal" id="modal"><div class="box" id="modalbox"></div></div>
+<div class="reuniao" id="reuniao" role="dialog" aria-label="Modo reunião"></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="modal" id="login" style="background:var(--bg)"><div class="box" style="width:min(400px,100%)"><span class="muted" style="font-size:13px">Intelligence Hub</span><h2 style="margin:4px 0 16px">Furla</h2><form id="f-login" class="stack"><div><label for="fl-u">Login</label><input type="text" id="fl-u" required autocomplete="username" autocapitalize="none" spellcheck="false"></div><p id="fl-erro" class="muted" style="margin:0;color:var(--crit)" hidden>Não encontramos esse login. Confira com a coordenação.</p><button class="btn pri" type="submit">Entrar</button></form></div></div>
 
@@ -464,6 +481,61 @@ function chart(v,nome,fm){var W=640,H=210,L=64,R=14,T=14,B=30,mn=Math.min.apply(
 function head(t,p,act){return '<div class="head"><div><h1>'+e(t)+'</h1>'+(p?'<p>'+e(p)+'</p>':'')+'</div><div class="row">'+(act||'')+'</div></div>'}
 function pillEt(i){var c=i===2?'warn':i===6?'crit':i>=3?'ok':'';return '<span class="pill '+c+'">'+ETAPAS[i]+'</span>'}
 
+/* ---------- parecer por convite e rascunhos: textos de exemplo do que a IA gera na versão final ---------- */
+var IA='<span class="selo" title="Texto de exemplo, escrito para a demonstração. Na versão final, a IA redige a partir da ficha, da agenda e do histórico, e a equipe revisa.">exemplo do que a IA gera na versão final</span>';
+// v: a ação que o parecer recomenda (aceitar, info ou recusar); pedir: o que entra no pedido de informações
+var PARECER={
+ 'OP-031':{v:'aceitar',rec:'Aceitar',cond:', pedindo a lista de patrocinadores do palco',
+  l:[['Aderência','Alta. Assessores e gestores são o público central da marca, e o tema repete o dos conteúdos de maior alcance.'],
+   ['Atuação no banco','Sem conflito aparente: evento setorial, sem vínculo com produto. Falta confirmar quem patrocina o palco.'],
+   ['Valor',''],['Agenda','Data livre. A palestra do Congresso Horizonte acontece duas semanas antes, em 25/02.']]},
+ 'OP-032':{v:'info',rec:'Pedir informações antes de decidir',cond:'',pedir:'Contrapartida; direitos de uso dos vídeos; datas das gravações',
+  l:[['Aderência','Média. Educação financeira para jovens amplia o alcance, mas fica fora do público central de assessores e gestores.'],
+   ['Atuação no banco','A confirmar. A proposta não informa se o instituto tem patrocínio de outra instituição financeira.'],
+   ['Valor',' São quatro vídeos, R$ 7.000 cada.'],['Agenda','A proposta não traz as datas das gravações. Fevereiro já tem a palestra do Congresso Horizonte, em 25/02.']]}
+};
+function valorTxt(o){var l=S.ops.filter(function(x){return (x.etapa===3||x.etapa===4)&&x.valor&&x.id!==o.id}),m=l.length?Math.round(soma(l)/l.length):0;
+ if(!o.valor)return 'Sem cachê.';if(!m)return brl(o.valor)+'. Ainda não há convites aprovados para comparar.';
+ var r=Math.round((o.valor-m)/m*100);return brl(o.valor)+', '+(r===0?'igual à':Math.abs(r)+'% '+(r>0?'acima da':'abaixo da'))+' média dos convites aprovados ('+brl(m)+').'}
+function pillParecer(o){var p=PARECER[o.id];return p?'<span class="pill '+(p.v==='aceitar'?'ok':p.v==='recusar'?'crit':'warn')+'" title="Parecer: '+e(p.rec.toLowerCase())+'"><span class="pp">Parecer: </span>'+(p.v==='aceitar'?'aceitar':p.v==='recusar'?'recusar':'pedir dados')+'</span>':''}
+function parecer(o){var p=PARECER[o.id],raf=S.perfil==='rafael';
+ var l=p?p.l.map(function(x){return x[0]==='Valor'?[x[0],valorTxt(o)+x[1]]:x}):[['Valor',valorTxt(o)],['Organizador',pl(S.ops.filter(function(x){return x.org===o.org&&x.id!==o.id}).length,'outro convite registrado','outros convites registrados')+' deste organizador.']];
+ return '<div class="item parecer"><div class="row between"><b>Parecer</b>'+IA+'</div>'+
+  (p?'<div class="rec">Recomendação: <b>'+e(p.rec)+'</b>'+e(p.cond)+'.</div>':'<div class="rec muted">Leitura automática da ficha. O parecer completo deste convite ainda não foi redigido.</div>')+
+  '<dl class="dl">'+l.map(function(x){return '<dt>'+e(x[0])+'</dt><dd>'+e(x[1])+'</dd>'}).join('')+'</dl>'+
+  (p&&raf?'<div class="row" style="margin-top:12px"><button class="btn sm" data-a="decrec" data-id="'+o.id+'">Seguir a recomendação</button></div>':'')+'</div>'}
+function canal(o){return /whats/i.test(o.origem)?'WhatsApp':/direct/i.test(o.origem)?'direct do Instagram':'e-mail'}
+// rascunho da mensagem que a coordenação manda ao organizador depois de cada passo
+function rascunho(o){var n=o.contato.split(' ')[0],ini='Olá, '+n+'.\n\n',fim='\n\nAbraço,\nCaio\nCoordenação · Furla',lista=function(a){return a.map(function(x){return '- '+x.trim()}).join('\n')};
+ if(o.etapa===3)return {t:'resposta de aceite',c:ini+'Boa notícia: o Rafael aceitou o convite. Estes são os dados que temos registrados:\n\n'+lista(['Convite: '+o.titulo,'Data: '+dt(o.data),'Formato: '+(o.formato||'a definir'),'Valor: '+brl(o.valor)])+'\n\nNos próximos dias envio a proposta formal e a minuta do contrato. Pode me confirmar o roteiro do dia e quem cuida da logística do lado de vocês?'+fim};
+ if(o.etapa===6){var m=/agenda/i.test(o.motivo||'')?', por incompatibilidade de agenda':/conflito|banco/i.test(o.motivo||'')?', porque a ação conflita com a atuação dele no banco':'';
+  return {t:'resposta de recusa',c:ini+'Obrigado pelo convite e pelo cuidado com a proposta. Depois de avaliar, o Rafael não poderá participar desta vez'+m+'.\n\nSeguimos à disposição para conversar sobre outras oportunidades.'+fim}}
+ if(o.pedido&&o.etapa<2)return {t:'pedido de informações',c:ini+'O Rafael avaliou o convite "'+o.titulo+'" e, antes de decidir, precisa de alguns pontos:\n\n'+lista(o.pedido.split(';'))+'\n\nCom isso em mãos, levo o convite de volta para a decisão dele'+(o.prazo?' até '+dt(o.prazo):'')+'.'+fim};
+ if(o.faltam.length&&o.etapa<2)return {t:'cobrança dos dados que faltam',c:ini+'Para levar o convite "'+o.titulo+'" à decisão do Rafael, ainda precisamos de:\n\n'+lista(o.faltam)+'\n\nAssim que você mandar, o convite segue para ele.'+fim};
+ return null}
+function blocoRasc(id,t,c,para){return '<div class="item"><div class="row between"><b>Rascunho: '+e(t)+'</b>'+IA+'</div><pre class="rasc" id="'+id+'">'+e(c)+'</pre><div class="row"><button class="btn sm" data-a="copiar" data-t="'+id+'">Copiar texto</button><span class="muted">'+e(para)+'</span></div></div>'}
+function rascOp(o){var r=rascunho(o);return r?blocoRasc('rasc-op',r.t,r.c,'Para '+o.contato+', por '+canal(o)+'.'):''}
+function rascAut(i){return blocoRasc('rasc-in','pedido de autorização','Olá, '+i.nome.split(' ')[0]+'. Aqui é o Caio, da equipe do Rafael Furlanetti.\n\n'+(i.horario?'Sua participação no programa de ligações está marcada para '+i.horario+'. ':'Recebemos a sua inscrição no programa de ligações. ')+'Para gravarmos, precisamos da sua autorização de uso de imagem e voz.\n\nSegue o termo. Pode assinar e me devolver por aqui'+(i.horario?' até a véspera da gravação':'')+'? Qualquer dúvida, é só me chamar.','Para '+i.nome+', por WhatsApp.')}
+
+/* ---------- modo reunião: a semana em cinco telas, para a reunião com o Rafael ---------- */
+var RN=null,RT=['Abertura','Decisões','Resultados','Oportunidades e programa','Próximos passos'];
+function rTile(lab,val,sub){return '<div class="card"><div class="muted">'+lab+'</div><div class="big">'+val+'</div><div class="muted">'+(sub||'&nbsp;')+'</div></div>'}
+function reuniao(){if(RN==null)return;var I=ind(),n=RN,h='';
+ if(n===0)h='<div><h1>Semana de '+semana(11)+'</h1><p class="muted" style="font-size:16px">O que depende do Rafael, como a marca andou e o que vem a seguir.</p></div><div class="grid g4">'+
+  rTile('Decisões aguardando o Rafael',I.dec.length,I.decHoje.length?'<span class="prazo hoje">'+I.decHoje.length+' vence hoje</span>':'')+rTile('Em negociação',total(I.negoc),pl(S.ops.filter(function(x){return x.etapa<=2}).length,'convite','convites'))+
+  rTile('Aprovados ou em contrato',total(I.aprov),pl(S.ops.filter(function(x){return x.etapa===3||x.etapa===4}).length,'convite','convites'))+rTile('Inscrições no programa',S.insc.length,I.novasInsc.length?pl(I.novasInsc.length,'nova','novas')+' nesta semana':'')+'</div>';
+ if(n===1)h='<h1>Decisões</h1>'+(I.dec.length?'<div class="stack">'+I.dec.map(function(o){var p=PARECER[o.id];return '<div class="item '+(o.prazo<HOJED?'late':o.prazo===HOJED?'attn':'')+'"><div class="row between"><b class="t">'+e(o.titulo)+'</b><span><span class="valor">'+brl(o.valor)+'</span> · '+prazoTxt(o.prazo)+'</span></div><div class="muted" style="margin-top:4px">'+e(o.org)+' · '+e(o.tipo)+' · '+dt(o.data)+(o.publico?' · '+e(o.publico):'')+'</div>'+(p?'<div style="margin-top:8px">Parecer: <b>'+e(p.rec)+'</b>'+e(p.cond)+'.</div>':'')+'</div>'}).join('')+'</div>':'<p class="muted" style="font-size:16px">Nenhuma decisão pendente.</p>')+
+  (I.decididas.length?'<h2>Decidido hoje</h2><div class="stack">'+I.decididas.map(function(o){return '<div class="item"><div class="row between"><b class="t">'+e(o.titulo)+'</b><span class="pill '+(o.dec.v==='Recusado'?'crit':o.dec.v==='Aceito'?'ok':'warn')+'">'+o.dec.v+'</span></div><div class="muted" style="margin-top:4px">'+e(o.dec.prox)+'</div></div>'}).join('')+'</div>':'');
+ if(n===2){var ch=[['Instagram','Seguidores no Instagram'],['YouTube','Inscritos no YouTube'],['LinkedIn','Seguidores no LinkedIn'],['Site','Visitas ao site na semana']];
+  h='<h1>Resultados</h1><div class="grid g4">'+ch.map(function(k){var m=MET[k[0]];return kpi(k[1],num(m.s[11]),vari(m.s[11],m.s[10]),m.f)}).join('')+'</div><div class="card"><h2 style="margin-bottom:10px">Leitura da semana</h2><div class="stack" style="gap:8px">'+ch.map(function(k){var t=(MET[k[0]].l||[])[0];return t?'<div><b>'+k[0]+'</b>: '+e(t)+'</div>':''}).join('')+'</div></div>'}
+ if(n===3)h='<h1>Oportunidades e programa</h1><div class="card"><h2 style="margin-bottom:10px">Oportunidades por etapa</h2><div class="etapas">'+ETAPAS.map(function(x,i){var l=S.ops.filter(function(o){return o.etapa===i});return '<div class="item"><div class="muted">'+x+'</div><div class="big" style="font-size:28px">'+l.length+'</div><div class="muted">'+(soma(l)?total(soma(l)):'&nbsp;')+'</div></div>'}).join('')+'</div></div>'+
+  '<div class="card"><h2 style="margin-bottom:10px">Programa de ligações</h2><div class="etapas">'+LIG.map(function(x,k){return '<div class="item"><div class="muted">'+x+'</div><div class="big" style="font-size:28px">'+S.insc.filter(function(i){return i.etapa>=k}).length+'</div></div>'}).join('')+'</div><p style="margin:12px 0 0">'+pl(I.autP.length,'autorização pendente','autorizações pendentes')+(I.autTrava.length?', '+I.autTrava.length+' trava a próxima gravação':'')+'.</p></div>';
+ if(n===4)h='<h1>Próximos passos</h1><div class="grid g2"><div class="card"><h2 style="margin-bottom:10px">Agenda até domingo</h2><div class="stack" style="gap:8px">'+(S.agenda.filter(function(a){return a.dia>=HOJE}).sort(porHora).map(function(a){return '<div><b class="prazo">'+(a.dia===HOJE?'Hoje':DIAS[a.dia])+', '+a.hora+'</b> · '+e(a.titulo)+'</div>'}).join('')||'<div class="muted">Sem compromissos até domingo.</div>')+'</div></div>'+
+  '<div class="card"><h2 style="margin-bottom:10px">Tarefas abertas por pessoa</h2><div class="stack">'+(Object.keys(PERFIS).map(function(k){var l=S.tarefas.filter(function(t){return t.quem===k&&!t.ok});if(!l.length)return '';return '<div><b>'+PERFIS[k]+'</b>'+l.map(function(t){var i=DIAS.indexOf(t.prazo),at=i>=0&&i<HOJE;return '<div class="row between" style="margin-top:4px"><span>'+e(t.txt)+'</span><span class="prazo '+(at?'late':i===HOJE?'hoje':'')+'">'+(at?'atrasada · ':'')+e(t.prazo)+'</span></div>'}).join('')+'</div>'}).join('')||'<div class="muted">Nenhuma tarefa aberta.</div>')+'</div></div></div>';
+ $('reuniao').innerHTML='<div class="rtop"><span><b style="color:var(--text);font-weight:500">Furla Intelligence Hub</b> · Reunião da semana</span><button class="btn sm" data-a="reuniaosair">Sair do modo reunião</button></div><div class="rbody"><div class="rin">'+h+'</div></div>'+
+  '<div class="rnav"><button class="btn" data-a="reuniaoir" data-v="-1" '+(n===0?'disabled':'')+'>Anterior</button><span>'+(n+1)+' de '+RT.length+' · '+RT[n]+'</span><button class="btn pri" data-a="reuniaoir" data-v="1" '+(n===RT.length-1?'disabled':'')+'>Próxima</button></div>';
+ $('reuniao').classList.add('open')}
+
 /* ---------- navegação ---------- */
 var cur='visao';
 function allowed(){return S.perms[S.perfil]||[]}
@@ -478,7 +550,7 @@ function nav(){var c=counts(),a=allowed();$('nav').innerHTML=VIEWS.filter(functi
  return '<a href="#'+v[0]+'" class="'+(v[0]===cur?'on':'')+'">'+v[1]+(k&&k[0]?'<i title="'+k[0]+' '+e(k[1])+'">'+k[0]+'</i>':'')+'</a>'}).join('');
  $('perfil').value=S.perfil;$('quem').textContent=PERFIS[S.perfil];$('crumb').textContent=ATU?'Atualizado às '+hm(ATU):''}
 function route(){if(!S)return;var h=(location.hash||'').replace('#',''),a=allowed(),n=a.indexOf(h)>=0||DEMOV.indexOf(h)>=0?h:a[0];if(n!==cur)$('view').scrollTop=0;cur=n;render()}
-function render(){nav();var f=R[cur]||R.visao,h;try{h=f()}catch(er){console.error(er);h='<div class="card"><h2>Esta tela não abriu</h2><p class="muted">Recarregue a página com Ctrl+Shift+R. Se continuar, avise a equipe que cuida do Hub.</p></div>'}$('view').innerHTML='<div class="wrap'+(cur==='visao'?' home':'')+'">'+h+'</div>';$('side').classList.remove('open')}
+function render(){nav();var f=R[cur]||R.visao,h;try{h=f()}catch(er){console.error(er);h='<div class="card"><h2>Esta tela não abriu</h2><p class="muted">Recarregue a página com Ctrl+Shift+R. Se continuar, avise a equipe que cuida do Hub.</p></div>'}$('view').innerHTML='<div class="wrap'+(cur==='visao'?' home':'')+'">'+h+'</div>';$('side').classList.remove('open');if(RN!=null)reuniao()}
 
 /* ---------- telas ---------- */
 var R={};
@@ -487,10 +559,10 @@ function hh(h){var p=h.split(':');return p.length<2?h:+p[0]+'h'+(p[1]==='00'?'':
 function porHora(a,b){return a.dia-b.dia||a.hora.localeCompare(b.hora)}
 function prazoTxt(pr){if(!pr)return '';var k=pr<HOJED?'late':pr===HOJED?'hoje':'';return '<span class="prazo '+k+'">'+(k==='late'?'venceu em '+dt(pr):k?'vence hoje':'decidir até '+dt(pr))+'</span>'}
 function cardDec(o){var raf=S.perfil==='rafael',k=o.prazo<HOJED?'late':o.prazo===HOJED?'attn':'';
- return '<div class="item clickable '+k+'" data-a="op" data-id="'+o.id+'" tabindex="0"><div class="row between"><b>'+e(o.titulo)+'</b><span><span class="valor">'+brl(o.valor)+'</span> · '+prazoTxt(o.prazo)+'</span></div>'+
+ return '<div class="item clickable '+k+'" data-a="op" data-id="'+o.id+'" tabindex="0"><div class="row between"><span class="row" style="gap:8px"><b>'+e(o.titulo)+'</b>'+pillParecer(o)+'</span><span><span class="valor">'+brl(o.valor)+'</span> · '+prazoTxt(o.prazo)+'</span></div>'+
   '<div class="row between" style="margin-top:6px"><span class="muted">'+e(o.org)+' · '+e(o.tipo)+' · '+dt(o.data)+'</span>'+
   (raf?'<div class="row"><button class="btn pri sm" data-a="dec" data-id="'+o.id+'" data-v="aceitar">Aceitar</button><button class="btn sm" data-a="dec" data-id="'+o.id+'" data-v="info">Pedir mais informações</button><button class="btn sm" data-a="dec" data-id="'+o.id+'" data-v="recusar">Recusar</button></div>':'<span class="muted">Só o Rafael registra a decisão.</span>')+'</div></div>'}
-function cardDecidido(o){return '<div class="item clickable" data-a="op" data-id="'+o.id+'" tabindex="0"><div class="row between"><b>'+e(o.titulo)+'</b><span class="pill '+(o.dec.v==='Recusado'?'crit':o.dec.v==='Aceito'?'ok':'warn')+'">'+o.dec.v+'</span></div><div class="muted" style="margin-top:4px">'+e(o.dec.prox)+'</div></div>'}
+function cardDecidido(o){return '<div class="item clickable" data-a="op" data-id="'+o.id+'" tabindex="0"><div class="row between"><b>'+e(o.titulo)+'</b><span class="pill '+(o.dec.v==='Recusado'?'crit':o.dec.v==='Aceito'?'ok':'warn')+'">'+o.dec.v+'</span></div><div class="muted" style="margin-top:4px">'+e(o.dec.prox)+(S.perfil==='caio'&&rascunho(o)?' Rascunho de resposta pronto na ficha.':'')+'</div></div>'}
 function indicadores(){var i=11+sem;return '<div class="grid g4">'+[['Instagram','Seguidores no Instagram'],['YouTube','Inscritos no YouTube'],['LinkedIn','Seguidores no LinkedIn'],['Site','Visitas ao site na semana']].map(function(k){var m=MET[k[0]];return kpi(k[1],num(m.s[i]),vari(m.s[i],m.s[i-1]),m.f,'data-a="met" data-v="'+k[0]+'" tabindex="0"')}).join('')+'</div>'}
 function semNav(){return '<div class="row" style="gap:6px"><button class="btn sm ghost" data-a="sem" data-v="-1" '+(sem<=-10?'disabled':'')+' aria-label="Semana anterior">‹</button><span class="muted">Semana de '+semana(11+sem)+(sem?' · fechada':'')+'</span><button class="btn sm ghost" data-a="sem" data-v="1" '+(sem>=0?'disabled':'')+' aria-label="Semana seguinte">›</button></div>'}
 function hojeAmanha(raf){var l=S.agenda.filter(function(a){return (a.dia===HOJE||a.dia===HOJE+1)&&(!raf||a.avisar.indexOf('Rafael')>=0)}).sort(porHora);
@@ -513,7 +585,7 @@ R.visao=function(){var I=ind(),p=S.perfil,raf=p==='rafael',dec=I.dec;
    ['Programa de ligações','Caio',pl(I.autP.length,'autorização pendente','autorizações pendentes')+(I.autTrava.length?', '+I.autTrava.length+' trava a próxima gravação':'')+'.'],
    ['Produção','Caio',pl(I.fila.length,'corte aguardando o Caio','cortes aguardando o Caio')+(I.falhas.length?', '+pl(I.falhas.length,'falha de postagem','falhas de postagem'):'')+'.'],
    ['Administrativo','Nayara',pl(I.atras.length,'pagamento em atraso','pagamentos em atraso')+', '+pl(I.aPagar.length,'a pagar','a pagar')+'.']];
-  return '<div class="head"><div>'+semNav()+'<h1 style="font-size:26px;margin-top:8px">'+e(abre)+'</h1><p>'+e(hj)+'</p></div></div>'+
+  return '<div class="head"><div>'+semNav()+'<h1 style="font-size:26px;margin-top:8px">'+e(abre)+'</h1><p>'+e(hj)+'</p></div><div class="row"><button class="btn sm" data-a="reuniao">Modo reunião</button></div></div>'+
    '<div class="grid g21" style="margin-bottom:12px;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)">'+D+hojeAmanha(true)+'</div>'+indicadores()+
    '<div class="grid g2" style="margin-top:12px"><div class="card"><h2>O que mudou desde o último acesso</h2><div class="stack" style="gap:6px">'+(mud.length?mud.slice(0,5).map(function(x){return '<div>'+e(x)+'</div>'}).join(''):'<div class="muted">Nada novo desde o último acesso.</div>')+'</div></div>'+
    '<div class="card"><h2>Operação</h2><div class="stack" style="gap:6px">'+fr.map(function(f){return '<div><b>'+f[0]+'</b> <span class="muted">('+f[1]+')</span>: '+e(f[2].replace(/\.$/,''))+'</div>'}).join('')+'</div></div></div>'}
@@ -522,7 +594,7 @@ R.visao=function(){var I=ind(),p=S.perfil,raf=p==='rafael',dec=I.dec;
   linha(I.autP.length,'Autorizações de imagem pendentes'+(I.autTrava.length?' · '+I.autTrava.length+' trava a próxima gravação':''),'ligacoes','aut','warn'),
   linha(I.fila.length,'Cortes aguardando aprovação','producao','','warn'),linha(I.falhas.length,'Falhas de postagem','producao','','crit'),
   linha(I.atras.length,'Pagamentos em atraso','administrativo','Em atraso','crit'),linha(I.aPagar.length,'Pagamentos a pagar','administrativo','A pagar','warn')].join('');
- var h=head('Início','O que está pendente em cada frente nesta semana.',semNav());
+ var h=head('Início','O que está pendente em cada frente nesta semana.',semNav()+(p==='caio'?'<button class="btn sm" data-a="reuniao">Modo reunião</button>':''));
  h+='<div class="grid g21" style="margin-bottom:16px"><div class="card"><h2>Precisa de ação</h2>'+(P||'<p class="muted" style="margin:0">Nada pendente nas suas frentes.</p>')+'</div>'+hojeAmanha(false)+'</div>'+indicadores();
  var decid=[];S.ops.forEach(function(o){o.hist.forEach(function(x){if(x.q==='Rafael')decid.push({o:o,x:x})})});
  h+='<div class="grid g2" style="margin-top:16px">'+(allowed().indexOf('oportunidades')>=0?D:'')+
@@ -677,8 +749,10 @@ function fichaOp(id){var o=by(S.ops,id);if(!o)return;var pode=S.perfil==='caio',
  openDrawer('<header><div><span class="pill">'+o.id+' · '+e(o.tipo)+'</span><h2 style="margin-top:8px">'+e(o.titulo)+'</h2></div><button class="btn sm" data-a="close">Fechar</button></header><div class="body">'+
  '<div class="row">'+pillEt(o.etapa)+(o.etapa===2?prazoTxt(o.prazo):o.prazo&&o.etapa<5?'<span class="prazo">Próximo prazo: '+dt(o.prazo)+'</span>':'')+'</div>'+
  '<dl class="dl"><dt>Orçamento</dt><dd class="valor">'+brl(o.valor)+'</dd><dt>Data</dt><dd class="prazo">'+dt(o.data)+'</dd><dt>Organizador</dt><dd>'+e(o.org)+'</dd><dt>Contato</dt><dd>'+e(o.contato)+'</dd><dt>Formato</dt><dd>'+e(o.formato||'A definir')+'</dd><dt>Origem</dt><dd>'+e(o.origem)+'</dd><dt>Tema</dt><dd>'+e(o.tema)+'</dd><dt>Público</dt><dd>'+e(o.publico||'—')+'</dd>'+(o.motivo?'<dt>Motivo da recusa</dt><dd>'+e(o.motivo)+'</dd>':'')+'</dl>'+
+ (o.etapa===2?parecer(o):'')+
  (o.pedido?'<div class="item attn"><b>Pedido do Rafael</b><div style="margin-top:6px">'+e(o.pedido)+'</div></div>':'')+
  (o.faltam.length?'<div class="item attn"><b>Dados que faltam</b><div class="stack" style="margin-top:8px">'+o.faltam.map(function(f,i){return '<div class="row between"><span>'+e(f)+'</span>'+(pode?'<span class="row"><button class="btn sm" data-a="preencher" data-id="'+o.id+'" data-i="'+i+'">Preencher</button><button class="btn sm" data-a="cobrar" data-id="'+o.id+'" data-i="'+i+'">Cobrar contato</button></span>':'')+'</div>'}).join('')+'</div></div>':'')+
+ (pode?rascOp(o):'')+
  (pode?'<div><label for="sel-etapa">Etapa</label><select id="sel-etapa" data-id="'+o.id+'">'+ETAPAS.map(function(x,i){return '<option value="'+i+'" '+(i===o.etapa?'selected':'')+'>'+x+'</option>'}).join('')+'</select></div>'+(o.etapa<2?'<button class="btn pri" data-a="enviar" data-id="'+o.id+'" '+(o.faltam.length?'disabled':'')+'>Enviar para decisão do Rafael</button>'+(o.faltam.length?'<span class="muted" style="font-size:13px">Complete os dados que faltam antes de enviar.</span>':''):''):'')+
  (raf&&o.etapa===2?'<div class="row"><button class="btn pri" data-a="dec" data-id="'+o.id+'" data-v="aceitar">Aceitar</button><button class="btn" data-a="dec" data-id="'+o.id+'" data-v="info">Pedir mais informações</button><button class="btn" data-a="dec" data-id="'+o.id+'" data-v="recusar">Recusar</button></div>':'')+
  '<div><h3 style="margin-bottom:10px">Histórico</h3><div class="hist">'+o.hist.slice().reverse().map(function(x){return '<div><time>'+e(x.t)+' · '+e(x.q)+'</time>'+e(x.x)+'</div>'}).join('')+'</div></div>'+
@@ -709,6 +783,7 @@ function fichaInsc(id){var i=by(S.insc,id);if(!i)return;var pode=S.perfil==='cai
  '<div>'+LIG[i.etapa]+'<div class="steps">'+LIG.map(function(_,k){return '<span class="'+(k<=i.etapa?'d':'')+'"></span>'}).join('')+'</div></div>'+
  '<dl class="dl"><dt>Cidade</dt><dd>'+e(i.cidade)+'</dd><dt>Origem</dt><dd>'+e(i.origem)+'</dd><dt>Tema</dt><dd>'+e(i.tema)+'</dd><dt>Horário</dt><dd>'+e(i.horario||'A confirmar')+'</dd><dt>Episódio</dt><dd>'+e(i.episodio||'—')+'</dd><dt>Corte</dt><dd>'+e(i.corte||'—')+'</dd><dt>Pendência</dt><dd>'+pendencia(i)+'</dd></dl>'+
  '<div class="item '+(i.aut==='recebida'?'':i.etapa===2?'late':'attn')+'"><div class="row between"><b>Autorização de uso de imagem e voz</b>'+autPill(i)+'</div><div class="muted" style="margin-top:6px">'+(i.aut==='recebida'?'Arquivo em 01_Briefing / Autorizações / '+i.id+'_autorizacao.pdf, em área de acesso restrito.':'Sem a autorização, a inscrição não avança para a gravação.')+'</div>'+(i.aut!=='recebida'&&i.autPedida?'<div class="muted" style="margin-top:6px">Pedido enviado em '+e(i.autPedida)+'.</div>':'')+(pode&&i.aut!=='recebida'?'<div class="row" style="margin-top:10px"><button class="btn sm" data-a="autpedir" data-id="'+i.id+'">'+(i.autPedida?'Reenviar pedido de autorização':'Enviar pedido de autorização')+'</button><button class="btn sm" data-a="aut" data-id="'+i.id+'">Marcar como recebida</button></div>':'')+'</div>'+
+ (pode&&i.aut!=='recebida'?rascAut(i):'')+
  (pode&&i.etapa<5?'<button class="btn pri" data-a="lavanca" data-id="'+i.id+'" '+(bloqueia?'disabled':'')+'>Avançar para '+LIG[i.etapa+1]+'</button>':'')+'</div>');
 }
 function modal(html){$('modalbox').innerHTML=html;$('modal').classList.add('open');$('shade').classList.add('open')}
@@ -743,6 +818,12 @@ var A={
  novaop:formOp, novainsc:formInsc, novaprod:formProd, novobruto:formBruto, chaveleads:function(){modal('<h2>Conectar inscrições do site</h2><p class="muted" style="margin-top:0">Digite a chave da equipe. Ela fica salva só neste navegador.</p><form id="f-chave" class="form"><div class="full"><label for="fk-c">Chave da equipe</label><input type="password" id="fk-c" required minlength="8" autocomplete="off"></div><div class="full row" style="justify-content:flex-end"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn pri" type="submit">Conectar</button></div></form>')}, importopus:formImport, publicar:function(d){formPub(d.id)}, remarcar:function(d){formAg(d.id)},
  fop:function(d){fOp=d.v;render()}, tmet:function(d){tabMet=d.v;render()}, tadm:function(d){tabAdm=d.v;render()},
  dec:function(d){formDec(d.id,d.v)},
+ decrec:function(d){var p=PARECER[d.id];if(!p)return;formDec(d.id,p.v);if(p.pedir&&$('fx-t'))$('fx-t').value=p.pedir},
+ copiar:function(d){var n=$(d.t);if(!n)return;var ok=function(){toast('Texto copiado.')},sel=function(){var r=document.createRange();r.selectNodeContents(n);var s=getSelection();s.removeAllRanges();s.addRange(r);try{if(document.execCommand('copy'))ok();else throw 0}catch(x){toast('Texto selecionado. Copie com Ctrl+C.')}};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(n.textContent).then(ok,sel);else sel()},
+ reuniao:function(){RN=0;closeAll();reuniao()},
+ reuniaoir:function(d){RN=Math.max(0,Math.min(RT.length-1,RN+(+d.v)));reuniao();$('reuniao').querySelector('.rbody').scrollTop=0},
+ reuniaosair:function(){RN=null;$('reuniao').classList.remove('open')},
  enviar:function(d){var o=by(S.ops,d.id);if(!o||o.faltam.length)return;o.etapa=2;delete o.dec;delete o.pedido;log(o,'Agenda verificada. Enviado para decisão do Rafael.');save();render();fichaOp(o.id);toast('Enviado. O Rafael recebe o contexto e o prazo no celular.')},
  nota:function(d){var o=by(S.ops,d.id),v=$('nota-op').value.trim();if(!o||!v)return;log(o,v);save();fichaOp(o.id);toast('Nota registrada no histórico.')},
  aut:function(d){var i=by(S.insc,d.id);if(!i)return;i.aut='recebida';save();render();fichaInsc(i.id);toast('Autorização de '+i.nome+' marcada como recebida.')},
@@ -755,7 +836,7 @@ var A={
  assinar:function(d){var a=by(S.adm,d.id);if(!a)return;a.st='Assinado';save();render();toast('Contrato marcado como assinado.')}
 };
 document.addEventListener('click',function(ev){var t=ev.target.closest('[data-a]');if(!t)return;var a=t.getAttribute('data-a');if(t.tagName==='INPUT')return;if(A[a]){if(t.tagName==='A')return;A[a](t.dataset)}});
-document.addEventListener('keydown',function(ev){if(ev.key==='Escape')closeAll();if(ev.key==='Enter'&&!/BUTTON|A|INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)){var t=ev.target.closest('.kcard,[data-a="insc"],[data-a="contato"],[data-a="op"],[data-a="met"]');if(t&&A[t.dataset.a])A[t.dataset.a](t.dataset)}});
+document.addEventListener('keydown',function(ev){if(RN!=null){if(ev.key==='Escape')A.reuniaosair();else if(ev.key==='ArrowRight'||ev.key==='PageDown')A.reuniaoir({v:1});else if(ev.key==='ArrowLeft'||ev.key==='PageUp')A.reuniaoir({v:-1});return}if(ev.key==='Escape')closeAll();if(ev.key==='Enter'&&!/BUTTON|A|INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)){var t=ev.target.closest('.kcard,[data-a="insc"],[data-a="contato"],[data-a="op"],[data-a="met"]');if(t&&A[t.dataset.a])A[t.dataset.a](t.dataset)}});
 document.addEventListener('change',function(ev){var t=ev.target;
  if(t.id==='perfil'){eu=S.perfil=t.value;localStorage.setItem(KEY+'-login',eu);closeAll();var a=allowed();if(a.indexOf(cur)<0)location.hash='#'+a[0];route();toast('Vendo como '+PERFIS[eu]+'.');return}
  if(t.id==='sel-etapa'){var o=by(S.ops,t.dataset.id);if(o){o.etapa=+t.value;log(o,'Etapa alterada para '+ETAPAS[o.etapa]+'.');save();render();fichaOp(o.id)}return}
