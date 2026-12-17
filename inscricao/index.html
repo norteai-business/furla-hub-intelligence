@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inscrição no Programa de ligações · Furla</title>
+<meta name="description" content="Inscreva-se para conversar ao vivo no Programa de ligações.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0A0B0B;--surface:#111312;--surface2:#181B1A;--line:#222624;--line2:#2D322F;--text:#ECEFED;--muted:#8F9893;--green:#1FE08F;--green-hover:#4DE8A6;--green-ink:#04140C;--crit:#E07A6E}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 "Poppins",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1120px;margin:0 auto;padding:48px 24px 64px;display:grid;grid-template-columns:1fr minmax(320px,480px);gap:64px;align-items:start}
+.marca{display:flex;align-items:center;gap:12px;margin-bottom:48px}
+.marca i{width:32px;height:32px;border-radius:8px;background:var(--green);color:var(--green-ink);font:600 16px/32px "Poppins";text-align:center;font-style:normal}
+.marca b{font-weight:500}
+.selo{display:inline-flex;align-items:center;gap:8px;font-size:13px;background:var(--surface2);border:1px solid var(--line2);border-radius:20px;padding:4px 12px;margin-bottom:24px}
+.selo::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green)}
+h1{font-size:44px;line-height:1.15;font-weight:500;letter-spacing:-.01em;margin:0 0 20px}
+h1 span{color:var(--green)}
+.intro p{color:var(--muted);max-width:520px;margin:0 0 32px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:16px;max-width:480px}
+ol li{display:grid;grid-template-columns:32px 1fr;gap:12px;color:var(--muted)}
+ol li b{display:block;color:var(--text);font-weight:500}
+ol li span.n{width:32px;height:32px;border-radius:8px;border:1px solid var(--line2);display:grid;place-items:center;font-size:13px;color:var(--green);font-variant-numeric:tabular-nums}
+form,.ok{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px}
+form h2,.ok h2{font-size:20px;font-weight:500;margin:0 0 20px}
+.campo{margin-bottom:16px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+label em{font-style:normal;color:var(--muted);opacity:.7}
+input,textarea{width:100%;background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:12px;color:var(--text);font:inherit}
+textarea{min-height:112px;resize:vertical}
+input:focus,textarea:focus{outline:2px solid var(--green);outline-offset:1px;border-color:transparent}
+.dupla{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.aceite{display:grid;grid-template-columns:20px 1fr;gap:10px;font-size:13px;color:var(--muted);margin:20px 0}
+.aceite input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--green)}
+.pote{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+button{width:100%;background:var(--green);color:var(--green-ink);border:0;border-radius:10px;padding:14px;font:500 15px "Poppins";cursor:pointer;transition:background-color .15s}
+button:hover{background:var(--green-hover)}button:disabled{opacity:.6;cursor:wait}
+.erro{color:var(--crit);font-size:13px;margin:12px 0 0;min-height:20px}
+.ok{display:none}.ok p{color:var(--muted);margin:0}
+.enviado form{display:none}.enviado .ok{display:block}
+footer{max-width:1120px;margin:0 auto;padding:0 24px 32px;color:var(--muted);font-size:12px}
+@media (max-width:860px){main{grid-template-columns:1fr;gap:40px;padding-top:32px}.marca{margin-bottom:32px}h1{font-size:32px}.dupla{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+ <section class="intro">
+  <div class="marca"><i>F</i><b>Furla</b></div>
+  <span class="selo">Inscrições abertas</span>
+  <h1>Converse ao vivo no <span>Programa de ligações</span></h1>
+  <p>Conte sua dúvida sobre dinheiro, investimentos ou carreira. A equipe lê todas as inscrições, escolhe as histórias e entra em contato para combinar o horário da gravação.</p>
+  <ol>
+   <li><span class="n">1</span><div><b>Você se inscreve</b>Leva dois minutos.</div></li>
+   <li><span class="n">2</span><div><b>A equipe faz a triagem</b>Se a sua história for escolhida, falamos com você pelo WhatsApp.</div></li>
+   <li><span class="n">3</span><div><b>Gravação e autorização</b>Antes de gravar, você recebe a autorização de uso de imagem e voz.</div></li>
+  </ol>
+ </section>
+ <section>
+  <form id="f" novalidate>
+   <h2>Inscrição</h2>
+   <div class="campo"><label for="nome">Nome</label><input id="nome" name="nome" required minlength="2" maxlength="120" autocomplete="name"></div>
+   <div class="dupla">
+    <div class="campo"><label for="whatsapp">WhatsApp com DDD</label><input id="whatsapp" name="whatsapp" type="tel" required maxlength="30" autocomplete="tel" placeholder="(11) 91234-5678"></div>
+    <div class="campo"><label for="cidade">Cidade <em>opcional</em></label><input id="cidade" name="cidade" maxlength="80" autocomplete="address-level2"></div>
+   </div>
+   <div class="dupla">
+    <div class="campo"><label for="email">E-mail <em>opcional</em></label><input id="email" name="email" type="email" maxlength="160" autocomplete="email"></div>
+    <div class="campo"><label for="instagram">Instagram <em>opcional</em></label><input id="instagram" name="instagram" maxlength="60" placeholder="@seuperfil"></div>
+   </div>
+   <div class="campo"><label for="tema">Sobre o que você quer conversar</label><textarea id="tema" name="tema" required minlength="5" maxlength="1000" placeholder="Ex.: tenho 32 anos, quero quitar o financiamento e começar a investir"></textarea></div>
+   <div class="pote" aria-hidden="true"><label for="site">Não preencha</label><input id="site" name="site" tabindex="-1" autocomplete="off"></div>
+   <label class="aceite"><input type="checkbox" id="aceite" required><span>Autorizo o uso destes dados para a equipe entrar em contato sobre o Programa de ligações. Eles não são compartilhados com terceiros.</span></label>
+   <button type="submit">Enviar inscrição</button>
+   <p class="erro" id="erro" role="alert"></p>
+  </form>
+  <div class="ok" role="status"><h2>Inscrição recebida</h2><p>Obrigado. Se a sua história for escolhida, a equipe fala com você pelo WhatsApp que você informou.</p></div>
+ </section>
+</main>
+<footer>Programa de ligações · Furla</footer>
+<script>
+(function(){
+var SB='https://xkippechvesmexmelxjk.supabase.co/rest/v1/',K='sb_publishable_C-C4i7qmFifSJEOt_97-2g_hM468-1z';
+var $=function(id){return document.getElementById(id)},ss=window.sessionStorage;
+// sessão e origem do primeiro acesso: o envio guarda de onde a pessoa veio, mesmo depois de navegar
+var sessao=ss.getItem('lig-sessao')||(window.crypto&&crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2));ss.setItem('lig-sessao',sessao);
+var q=new URLSearchParams(location.search),orig=JSON.parse(ss.getItem('lig-origem')||'null');
+if(!orig){orig={};['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){var v=q.get(k);if(v)orig[k]=v.slice(0,200)});
+ orig.referrer=document.referrer&&document.referrer.indexOf(location.host)<0?document.referrer.slice(0,500):null;orig.pagina=(location.origin+location.pathname).slice(0,500);ss.setItem('lig-origem',JSON.stringify(orig))}
+function grava(tabela,dados){return fetch(SB+tabela,{method:'POST',keepalive:true,headers:{apikey:K,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(dados)})}
+function evento(tipo){grava('site_eventos',{sessao:sessao,tipo:tipo,utm_source:orig.utm_source||null,utm_medium:orig.utm_medium||null,utm_campaign:orig.utm_campaign||null,referrer:orig.referrer,pagina:orig.pagina}).catch(function(){})}
+evento('visita');
+var comecou=false;$('f').addEventListener('focusin',function(){if(!comecou){comecou=true;evento('inicio')}});
+$('f').addEventListener('submit',function(ev){ev.preventDefault();var f=ev.target,erro=$('erro');erro.textContent='';
+ if($('site').value)return; // robô preencheu o campo escondido
+ var zap=$('whatsapp').value.replace(/\D/g,'');
+ if($('nome').value.trim().length<2){erro.textContent='Escreva seu nome';$('nome').focus();return}
+ if(zap.length<10||zap.length>13){erro.textContent='Confira o WhatsApp com DDD';$('whatsapp').focus();return}
+ if($('email').value&&!$('email').checkValidity()){erro.textContent='Confira o e-mail';$('email').focus();return}
+ if($('tema').value.trim().length<5){erro.textContent='Conte em poucas palavras sobre o que quer conversar';$('tema').focus();return}
+ if(!$('aceite').checked){erro.textContent='Marque a autorização para enviar';$('aceite').focus();return}
+ var b=f.querySelector('button');b.disabled=true;b.textContent='Enviando';
+ var dados={nome:$('nome').value.trim(),whatsapp:zap,email:$('email').value.trim()||null,instagram:$('instagram').value.trim().replace(/^@?/,'@').replace(/^@$/,'')||null,cidade:$('cidade').value.trim()||null,tema:$('tema').value.trim(),consentimento:true,sessao:sessao};
+ ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','referrer','pagina'].forEach(function(k){dados[k]=orig[k]||null});
+ grava('inscricoes',dados).then(function(r){if(!r.ok)throw new Error(r.status);evento('envio');document.body.classList.add('enviado');window.scrollTo(0,0)})
+ .catch(function(){b.disabled=false;b.textContent='Enviar inscrição';erro.textContent='Não foi possível enviar agora. Tente de novo em instantes.'})});
+})();
+</script>
+</body>
+</html>

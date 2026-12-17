@@ -67,7 +67,7 @@ a.btn{color:var(--text);text-decoration:none;display:inline-block}
 .btn.sm{padding:4px 12px;font-size:13px}
 .btn.danger:hover{border-color:var(--crit);color:var(--crit)}
 .btn[disabled]{opacity:.45;cursor:not-allowed}
-select,input[type=text],input[type=date],input[type=time],input[type=number],input[type=datetime-local],input[type=file],textarea{background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;width:100%}
+select,input[type=text],input[type=date],input[type=time],input[type=password],input[type=number],input[type=datetime-local],input[type=file],textarea{background:var(--bg);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;width:100%}
 select.inline{width:auto}
 label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 
@@ -214,9 +214,9 @@ var PECA=['Bruto recebido','Em edição','Aguardando aprovação','Aprovado','Ag
 var DIAS=['Seg 14','Ter 15','Qua 16','Qui 17','Sex 18','Sáb 19','Dom 20'];
 
 function seed(){return {
- perfil:'rafael',mig1:1,mig2:1,
+ perfil:'rafael',mig1:1,mig2:1,mig3:1,
  perms:{
-  rafael:['visao','resumo','oportunidades','metricas','midia','agenda','implantacao'],
+  rafael:['visao','resumo','oportunidades','ligacoes','metricas','midia','agenda','implantacao'],
   caio:VIEWS.map(function(v){return v[0]}),
   nayara:['visao','agenda','contatos','administrativo','equipe'],
   editor:['producao','agenda']
@@ -299,7 +299,7 @@ var eu=localStorage.getItem(KEY+'-login'),ver=0,busy=false,pend=false;
 function api(m,q,b){return fetch(SB+q,{method:m,headers:Object.assign({Prefer:'return=representation'},SBH),body:b&&JSON.stringify(b),cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
 function dados(){var d=Object.assign({},S);delete d.perfil;return d}
 // traz o estado do banco; o banco vazio recebe a demonstração inicial
-function puxar(){return api('GET','&select=dados,versao').then(function(r){if(!r.length)throw new Error('sem linha');ver=r[0].versao;S=r[0].dados||seed();S.perfil=eu;if(!S.mig1){['rafael','caio'].forEach(function(k){if(S.perms[k].indexOf('resumo')<0)S.perms[k].splice(1,0,'resumo')});S.mig1=1;save()}if(!S.mig2){['rafael','caio'].forEach(function(k){var l=S.perms[k],i=l.indexOf('metricas');if(l.indexOf('midia')<0)l.splice(i<0?l.length:i+1,0,'midia')});S.mig2=1;save()}else if(!r[0].dados)save()})}
+function puxar(){return api('GET','&select=dados,versao').then(function(r){if(!r.length)throw new Error('sem linha');ver=r[0].versao;S=r[0].dados||seed();S.perfil=eu;if(!S.mig1){['rafael','caio'].forEach(function(k){if(S.perms[k].indexOf('resumo')<0)S.perms[k].splice(1,0,'resumo')});S.mig1=1;save()}if(!S.mig2){['rafael','caio'].forEach(function(k){var l=S.perms[k],i=l.indexOf('metricas');if(l.indexOf('midia')<0)l.splice(i<0?l.length:i+1,0,'midia')});S.mig2=1;save()}if(!S.mig3){var lr=S.perms.rafael;if(lr.indexOf('ligacoes')<0)lr.splice(lr.indexOf('oportunidades')+1,0,'ligacoes');S.mig3=1;save()}else if(!r[0].dados)save()})}
 function save(){pend=true;if(!busy)flush()}
 // grava só se ninguém gravou antes (versão igual); senão recarrega para não apagar a alteração de outra pessoa
 function flush(){busy=true;pend=false;
@@ -311,7 +311,7 @@ function flush(){busy=true;pend=false;
 function conferir(){if(!eu||busy||pend||document.visibilityState!=='visible'||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')||$('modal').classList.contains('open'))return;
  api('GET','&select=versao').then(function(r){if(r.length&&r[0].versao>ver)return puxar().then(render)}).catch(function(){})}
 function entrar(){$('login').classList.remove('open');$('view').innerHTML='<div class="wrap"><p class="muted">Carregando o Hub.</p></div>';
- puxar().then(function(){route();puxarIG();puxarYT();puxarGoogle();puxarOpus()}).catch(function(){$('view').innerHTML='<div class="wrap"><div class="card"><h2>Não foi possível abrir o Hub</h2><p class="muted">O banco de dados não respondeu. Confira a conexão e recarregue a página.</p></div></div>'})}
+ puxar().then(function(){route();puxarIG();puxarYT();puxarGoogle();puxarOpus();puxarLeads()}).catch(function(){$('view').innerHTML='<div class="wrap"><div class="card"><h2>Não foi possível abrir o Hub</h2><p class="muted">O banco de dados não respondeu. Confira a conexão e recarregue a página.</p></div></div>'})}
 function $(id){return document.getElementById(id)}
 function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function brl(v){return v?'R$\u00a0'+Number(v).toLocaleString('pt-BR'):'Sem cachê'}
@@ -365,6 +365,21 @@ function formPub(id){var p=by(S.pecas,id);if(!p)return;toast('Buscando as redes 
  .catch(function(er){toast('A Opus não respondeu: '+er.message)})}
 function puxarGoogle(){integra('google?acao=agenda&de=2026-12-14&ate=2026-12-21',function(d){GHORA=hora(d.atualizado);
  GAG=d.eventos.map(function(x){return {id:'G-'+x.id,gid:x.id,g:true,dia:Math.round((Date.parse(x.data)-Date.parse('2026-12-14'))/864e5),hora:x.hora||'Dia todo',duracao:x.duracao,titulo:x.titulo,tipo:'Google Agenda',avisar:x.convidados}}).filter(function(x){return x.dia>=0&&x.dia<7})})}
+/* inscrições do site: dados pessoais, lidos só pela função leads com a chave da equipe */
+var LEADS=null,FUNIL=[],LHORA='',LCHAVE=localStorage.getItem(KEY+'-leads')||'';
+function leadsApi(b){return fetch(SB.split('/rest/')[0]+'/functions/v1/leads',{method:b?'POST':'GET',headers:{apikey:SBH.apikey,'x-hub-chave':LCHAVE,'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined}).then(function(r){return r.json().then(function(d){if(r.status===401){LCHAVE='';LEADS=null;localStorage.removeItem(KEY+'-leads')}if(d.erro)throw new Error(d.erro);return d})})}
+function puxarLeads(){if(!LCHAVE)return;leadsApi().then(function(d){LEADS=d.leads;FUNIL=d.funil;LHORA=hora(d.atualizado);if(S&&cur==='ligacoes')render()}).catch(function(er){if(cur==='ligacoes'){render();toast('Inscrições do site: '+er.message)}})}
+function dataBR(t){var d=new Date(t);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function cardLeads(){var pode=S.perfil==='caio';
+ if(!LCHAVE)return '<div class="card" style="margin-bottom:16px"><div class="row between"><h2 style="margin:0">Inscrições do site</h2><button class="btn sm" data-a="chaveleads">Conectar inscrições do site</button></div><p class="muted" style="margin:8px 0 0">As inscrições do formulário público têm dados pessoais e só aparecem com a chave da equipe.</p></div>';
+ if(!LEADS)return '<div class="card" style="margin-bottom:16px"><h2>Inscrições do site</h2><p class="muted">Carregando as inscrições.</p></div>';
+ var tv=0,te=0;FUNIL.forEach(function(f){tv+=f.visitas;te+=f.envios});
+ var h='<div class="card" style="margin-bottom:16px"><div class="row between"><h2 style="margin:0">Origem das inscrições do site</h2><span class="muted">'+tv+' visitas · '+te+' inscrições · '+(tv?Math.round(te/tv*100):0)+'% de conversão</span></div><div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Origem</th><th>Campanha</th><th class="num">Visitas</th><th class="num">Começaram</th><th class="num">Enviaram</th><th class="num">Conversão</th></tr></thead><tbody>'+
+  (FUNIL.length?FUNIL.map(function(f){return '<tr><td>'+e(f.origem)+'</td><td>'+e(f.campanha)+'</td><td class="num">'+f.visitas+'</td><td class="num">'+f.inicios+'</td><td class="num">'+f.envios+'</td><td class="num">'+(f.visitas?Math.round(f.envios/f.visitas*100):0)+'%</td></tr>'}).join(''):'<tr><td colspan="6" class="muted">Nenhuma visita registrada nos últimos 90 dias.</td></tr>')+'</tbody></table></div>'+src('Formulário do site',LHORA,'live')+'</div>';
+ h+='<div class="card" style="margin-bottom:16px"><div class="row between"><h2 style="margin:0">Inscrições do site</h2><span class="n">'+LEADS.filter(function(l){return l.etapa===0}).length+' novas</span></div><div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Recebida</th><th>Pessoa</th><th>Contato</th><th>Quer conversar sobre</th><th>Origem</th><th>Etapa</th></tr></thead><tbody>'+
+  (LEADS.length?LEADS.map(function(l){var zap=String(l.whatsapp||'');return '<tr><td class="num">'+dataBR(l.criado_em)+'</td><td><b>'+e(l.nome)+'</b><br><span class="muted">'+e([l.cidade,l.instagram].filter(Boolean).join(' · ')||'—')+'</span></td><td><a href="https://wa.me/'+(zap.length<=11?'55':'')+e(zap)+'" target="_blank" rel="noopener">'+e(zap)+'</a>'+(l.email?'<br><span class="muted">'+e(l.email)+'</span>':'')+'</td><td>'+e(l.tema)+'</td><td>'+e(l.origem)+(l.utm_campaign?'<br><span class="muted">'+e(l.utm_campaign)+'</span>':'')+'</td><td>'+
+   (pode?'<select class="inline sel-lead" data-id="'+l.id+'" aria-label="Etapa de '+e(l.nome)+'">'+LIG.map(function(n,k){return '<option value="'+k+'" '+(k===l.etapa?'selected':'')+'>'+n+'</option>'}).join('')+'</select>':LIG[l.etapa])+'</td></tr>'}).join(''):'<tr><td colspan="6" class="muted">Nenhuma inscrição pelo site ainda.</td></tr>')+'</tbody></table></div></div>';
+ return h}
 var YT=null;
 function ytKpi(){return YT?{v:num(YT.inscritos),d:YT.handle+' · '+num(YT.videos)+' vídeos',f:'YouTube Data API',q:YT.hora,st:'live'}:{v:'25,7 mil',d:'+410 em 30 dias',f:'YouTube Studio',q:'15/12, 08:00',st:'api'}}
 function puxarYT(){integra('youtube',function(d){YT=d;YT.hora=hora(d.atualizado);
@@ -469,6 +484,7 @@ function pct(a,b){return b?Math.round(a/b*100)+'%':'—'}
 R.ligacoes=function(){
  var l=S.insc.filter(function(i){return !busca||(i.nome+i.id+i.tema).toLowerCase().indexOf(busca.toLowerCase())>=0});
  var h=head('Programa de ligações','Da inscrição à publicação. Cada ficha reúne a autorização, o episódio, o corte e a próxima pendência.','<button class="btn pri" data-a="novainsc">Registrar inscrição</button>');
+ h+=cardLeads();
  h+='<div class="card" style="margin-bottom:16px"><h2>Conversão por etapa</h2><div class="grid" style="grid-template-columns:repeat(6,minmax(90px,1fr));gap:12px;overflow-x:auto">'+LIG.map(function(n,i){var c=S.insc.filter(function(x){return x.etapa>=i}).length;return '<div><div class="muted" style="font-size:13px">'+n+'</div><b style="font:500 24px var(--display)">'+c+'</b><div class="bar"><i style="width:'+(c/S.insc.length*100)+'%"></i></div></div>'}).join('')+'</div>'+src('Formulário de inscrição e ManyChat','15/12, 08:00','api')+'</div>';
  h+='<div class="card"><div class="row between" style="margin-bottom:12px"><h2 style="margin:0">Inscrições</h2><div style="width:min(320px,100%)"><input type="text" id="busca-lig" placeholder="Localizar por nome, código ou tema" value="'+e(busca)+'" aria-label="Localizar inscrição"></div></div><div class="tablewrap"><table><thead><tr><th>Código</th><th>Pessoa</th><th>Tema</th><th>Etapa</th><th>Autorização</th><th>Horário</th><th>Próxima pendência</th></tr></thead><tbody>'+
   l.map(function(i){return '<tr class="clickable" data-a="insc" data-id="'+i.id+'" tabindex="0"><td>'+i.id+'</td><td><b>'+e(i.nome)+'</b><br><span class="muted">'+e(i.cidade)+'</span></td><td>'+e(i.tema)+'</td><td>'+LIG[i.etapa]+'<div class="steps">'+LIG.map(function(_,k){return '<span class="'+(k<=i.etapa?'d':'')+'"></span>'}).join('')+'</div></td><td><span class="pill '+(i.aut==='recebida'?'ok':'warn')+'">'+(i.aut==='recebida'?'Recebida':'Pendente')+'</span></td><td>'+e(i.horario||'—')+'</td><td class="muted">'+pendencia(i)+'</td></tr>'}).join('')+
@@ -639,7 +655,7 @@ var A={
  reset:function(){S=seed();S.perfil=eu;save();closeAll();location.hash='#visao';route();toast('Demonstração restaurada ao estado inicial.')},
  op:function(d){fichaOp(d.id)}, contato:function(d){fichaContato(d.n)},
  novatarefa:function(){formTarefa()}, edtarefa:function(d){formTarefa(d.id)}, novoadm:formAdm, insc:function(d){fichaInsc(d.id)},
- novaop:formOp, novainsc:formInsc, novaprod:formProd, novobruto:formBruto, importopus:formImport, publicar:function(d){formPub(d.id)}, remarcar:function(d){formAg(d.id)},
+ novaop:formOp, novainsc:formInsc, novaprod:formProd, novobruto:formBruto, chaveleads:function(){modal('<h2>Conectar inscrições do site</h2><p class="muted" style="margin-top:0">Digite a chave da equipe. Ela fica salva só neste navegador.</p><form id="f-chave" class="form"><div class="full"><label for="fk-c">Chave da equipe</label><input type="password" id="fk-c" required minlength="8" autocomplete="off"></div><div class="full row" style="justify-content:flex-end"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn pri" type="submit">Conectar</button></div></form>')}, importopus:formImport, publicar:function(d){formPub(d.id)}, remarcar:function(d){formAg(d.id)},
  fop:function(d){fOp=d.v;render()}, tmet:function(d){tabMet=d.v;render()}, tadm:function(d){tabAdm=d.v;render()},
  dec:function(d){var o=by(S.ops,d.id);if(!o||S.perfil!=='rafael')return;
   if(d.v==='aceitar'){o.etapa=3;log(o,'Aprovado. A equipe retoma o contato com a proposta.');toast('Decisão registrada: aceito. A equipe já foi avisada.')}
@@ -665,6 +681,7 @@ document.addEventListener('change',function(ev){var t=ev.target;
  if(t.id==='perfil'){eu=S.perfil=t.value;localStorage.setItem(KEY+'-login',eu);closeAll();var a=allowed();if(a.indexOf(cur)<0)location.hash='#'+a[0];route();toast('Vendo como '+PERFIS[eu]+'.');return}
  if(t.id==='sel-etapa'){var o=by(S.ops,t.dataset.id);if(o){o.etapa=+t.value;log(o,'Etapa alterada para '+ETAPAS[o.etapa]+'.');save();render();fichaOp(o.id)}return}
  if(t.id==='sel-prod'){prodSel=t.value;render();return}
+ if(t.classList.contains('sel-lead')){var ld=(LEADS||[]).filter(function(x){return String(x.id)===t.dataset.id})[0],et=+t.value;if(!ld)return;t.disabled=true;leadsApi({id:ld.id,etapa:et}).then(function(){ld.etapa=et;render();toast(ld.nome+': '+LIG[et]+'.')}).catch(function(er){render();toast('Não foi possível mudar a etapa: '+er.message)});return}
  var a=t.getAttribute('data-a');
  if(a==='tarefa'){var k=by(S.tarefas,t.dataset.id);if(k){k.ok=t.checked;save();render()}}
  if(a==='perm'){var l=S.perms[t.dataset.p],v=t.dataset.v,ix=l.indexOf(v);if(t.checked&&ix<0)l.push(v);if(!t.checked&&ix>=0)l.splice(ix,1);save();nav();toast(PERFIS[t.dataset.p]+(t.checked?' agora acessa ':' deixou de acessar ')+VIEWS.filter(function(x){return x[0]===v})[0][1]+'.')}
@@ -680,6 +697,7 @@ document.addEventListener('submit',function(ev){ev.preventDefault();var f=ev.tar
  if(f.id==='f-adm'){var tp=$('fd-tipo').value,vc=$('fd-venc').value,a={id:nextId(S.adm,'AD',2),tipo:tp,desc:$('fd-d').value.trim(),forn:$('fd-f').value.trim(),valor:+$('fd-v').value,venc:vc,
   st:tp==='Contrato'?'Em revisão':vc<'2026-12-15'?'Em atraso':'A pagar'};S.adm.push(a);save();closeAll();render();toast(a.tipo+' '+a.id+' registrado.')}
  if(f.id==='f-in'){var i={id:nextId(S.insc,'LG',3),nome:$('fi-n').value,cidade:$('fi-c').value||'—',origem:$('fi-o').value,tema:$('fi-t').value,etapa:0,aut:'pendente',horario:'',episodio:'',corte:''};S.insc.unshift(i);save();closeAll();render();toast('Inscrição '+i.id+' registrada.')}
+ if(f.id==='f-chave'){LCHAVE=$('fk-c').value;localStorage.setItem(KEY+'-leads',LCHAVE);closeAll();render();puxarLeads();return}
  if(f.id==='f-imp'){var mp=($('fm-l').value.match(/(?:clip\/|^)([\w-]{6,})\/?(?:[?#]|$)/)||[])[1];if(!mp){toast('Cole o link do projeto, como clip.opus.pro/clip/P123…');return}
   if((S.opus||[]).some(function(x){return x.projeto===mp})||S.pecas.some(function(x){return x.opus&&x.opus.projeto===mp})){toast('Esse projeto já foi importado.');return}
   S.opus=(S.opus||[]).concat({projeto:mp,arquivo:'',prod:$('fm-p').value,nome:'Projeto '+mp+' da Opus',desde:agora()});save();closeAll();render();toast('Projeto registrado. Buscando os cortes na Opus.');puxarOpus();return}
@@ -707,7 +725,7 @@ document.addEventListener('drop',function(ev){var c=ev.target.closest&&ev.target
  o.etapa=n;log(o,'Movido para '+ETAPAS[n]+'.');save();render();toast(o.id+' movido para '+ETAPAS[n]+'.')});
 
 window.addEventListener('hashchange',function(){busca='';route()});
-setInterval(conferir,15000);setInterval(puxarOpus,60000);window.addEventListener('focus',conferir);
+setInterval(conferir,15000);setInterval(puxarOpus,60000);setInterval(puxarLeads,60000);window.addEventListener('focus',conferir);
 if(eu&&LOGINS[eu+'login'])entrar();else{eu=null;$('login').classList.add('open');$('fl-u').focus()}
 })();
 </script>
