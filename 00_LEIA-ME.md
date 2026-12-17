@@ -32,7 +32,7 @@ Lista de pendências para quando o desenvolvedor pedir a evolução do protótip
 ## Regras que não podem ser quebradas
 
 - **Nome:** Furla Intelligence Hub.
-- **Identidade visual:** preto com verde floresta. Os tokens de cor e as fontes estão no bloco `:root` do arquivo. Use sempre os tokens.
+- **Identidade visual:** preto com verde menta (#1FE08F) e fonte Poppins. Os tokens de cor e as fontes estão no bloco `:root` do arquivo. Use sempre os tokens.
 - **Idioma:** tudo em português do Brasil.
 - **Honestidade dos dados:** todo dado fictício continua identificado como demonstração. Todo indicador mostra a fonte, a data de atualização e se é "registro no Hub" ou "conexão prevista". Não remova esses rótulos.
 - **Sem integrações reais no protótipo.** Nada de chamadas a APIs externas. Publicação e avisos são simulados.
