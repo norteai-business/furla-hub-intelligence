@@ -28,7 +28,7 @@ A coordenação pode ligar e desligar módulos de qualquer perfil em Equipe e pe
 ### Oportunidades (`oportunidades`)
 
 - Kanban com sete etapas: Recebido, Qualificação, Decisão do Furla, Aprovado, Proposta e contrato, Concluído, Recusado.
-- Tipos: Palestra, Parceria, Imprensa, Mentoria. Há filtro por tipo.
+- Tipos: Palestra, Parceria, Imprensa, Mentoria, Café da manhã, Almoço e Janta. Há filtro por tipo.
 - Ficha com organizador, contato, origem, data, tema, público, orçamento, dados que faltam, histórico e notas.
 - Registro de novo convite. Data, tema ou orçamento em branco entram como dados que faltam.
 
