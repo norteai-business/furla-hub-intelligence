@@ -152,19 +152,21 @@ Deno.serve(async (req) => {
 
     if (acao === "cortes") {
       const projeto = p.get("projeto") ?? "", arq = p.get("arquivo") ?? "";
-      if (!ID.test(projeto) || !ID.test(arq)) return json({ erro: "Projeto inválido" }, 400);
+      if (!ID.test(projeto) || (arq && !ID.test(arq))) return json({ erro: "Projeto inválido" }, 400);
       const j = await opus(`/exportable-clips?q=findByProjectId&projectId=${encodeURIComponent(projeto)}&pageSize=50`);
-      const lista = (Array.isArray(j) ? j : j.data ?? []).filter((c: { uriForExport?: string }) => c.uriForExport);
-      if (!lista.length) return json({ pronto: false });
-      await fetch(`${DRIVE}/${arq}/permissions/anyoneWithLink`, { method: "DELETE", headers: { Authorization: `Bearer ${tok}` } });
+      const bruto = Array.isArray(j) ? j : Array.isArray(j.data) ? j.data : j.data?.list ?? j.data?.items ?? j.list ?? j.items ?? [];
+      const lista = bruto.filter((c: { uriForExport?: string; uriForPreview?: string }) => c.uriForExport || c.uriForPreview);
+      // diag: mostra o formato recebido enquanto a resposta real da Opus não estiver confirmada
+      if (!lista.length) return json({ pronto: false, diag: { chaves: Object.keys(j), data: j.data && typeof j.data === "object" ? Object.keys(j.data) : null, itens: bruto.length, campos: bruto[0] ? Object.keys(bruto[0]) : null } });
+      if (arq) await fetch(`${DRIVE}/${arq}/permissions/anyoneWithLink`, { method: "DELETE", headers: { Authorization: `Bearer ${tok}` } });
       return json({
         pronto: true,
-        cortes: lista.map((c: { id: string; curationId?: string; title?: string; description?: string; hashtags?: string; durationMs?: number; uriForExport: string }) => ({
+        cortes: lista.map((c: { id: string; curationId?: string; title?: string; description?: string; hashtags?: string; durationMs?: number; uriForExport?: string; uriForPreview?: string }) => ({
           clip: c.curationId ?? String(c.id).split(".").pop(),
           titulo: c.title ?? "Corte sem título",
           descricao: [c.description, c.hashtags].filter(Boolean).join("\n\n"),
           duracao: Math.round((c.durationMs ?? 0) / 1000),
-          url: c.uriForExport,
+          url: c.uriForExport ?? c.uriForPreview,
         })),
       });
     }
