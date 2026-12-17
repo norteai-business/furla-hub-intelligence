@@ -406,7 +406,7 @@ function counts(){return {
 function nav(){var c=counts(),a=allowed();$('nav').innerHTML=VIEWS.filter(function(v){return a.indexOf(v[0])>=0}).map(function(v){
  return '<a href="#'+v[0]+'" class="'+(v[0]===cur?'on':'')+'">'+v[1]+(c[v[0]]?'<i>'+c[v[0]]+'</i>':'')+'</a>'}).join('');$('perfil').value=S.perfil}
 function route(){if(!S)return;var h=(location.hash||'').replace('#',''),a=allowed();cur=a.indexOf(h)>=0?h:a[0];render()}
-function render(){nav();var f=R[cur]||R.visao;$('view').innerHTML='<div class="wrap">'+f()+'</div>';$('side').classList.remove('open')}
+function render(){nav();var f=R[cur]||R.visao,h;try{h=f()}catch(er){h='<div class="card"><h2>Esta tela não abriu</h2><p class="muted">'+e(er.message)+'. Recarregue a página com Ctrl+Shift+R. Se continuar, mande esta mensagem para quem cuida do Hub.</p></div>'}$('view').innerHTML='<div class="wrap">'+h+'</div>';$('side').classList.remove('open')}
 
 /* ---------- telas ---------- */
 var R={};
