@@ -38,7 +38,7 @@ async function opus(path: string, init: RequestInit = {}) {
   try { j = JSON.parse(t); } catch { /* resposta sem JSON */ }
   if (!r.ok) {
     // a Opus explica o 403/429 no corpo (ex.: API_MONTHLY_CAP_REACHED) e no cabeçalho X-Cap-Reason
-    const motivo = [j.code, j.message ?? j.error?.message ?? (typeof j.error === "string" ? j.error : ""), r.headers.get("x-cap-reason")].filter(Boolean).join(" · ") || t.slice(0, 300);
+    const motivo = [j.errorName ?? j.code, j.errorMessage ?? j.message ?? j.error?.message ?? (typeof j.error === "string" ? j.error : ""), r.headers.get("x-cap-reason")].filter(Boolean).join(" · ") || t.slice(0, 300);
     throw new Error(`Opus HTTP ${r.status}${motivo ? `: ${motivo}` : ""}`);
   }
   return j;
