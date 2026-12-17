@@ -33,8 +33,14 @@ async function opus(path: string, init: RequestInit = {}) {
     ...init,
     headers: { Authorization: `Bearer ${Deno.env.get("OPUS_API_KEY")}`, "Content-Type": "application/json", ...(org ? { "x-opus-org-id": org } : {}) },
   });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(`Opus: ${j.message ?? j.error ?? `HTTP ${r.status}`}`);
+  const t = await r.text();
+  let j: any = {};
+  try { j = JSON.parse(t); } catch { /* resposta sem JSON */ }
+  if (!r.ok) {
+    // a Opus explica o 403/429 no corpo (ex.: API_MONTHLY_CAP_REACHED) e no cabeçalho X-Cap-Reason
+    const motivo = [j.code, j.message ?? j.error?.message ?? (typeof j.error === "string" ? j.error : ""), r.headers.get("x-cap-reason")].filter(Boolean).join(" · ") || t.slice(0, 300);
+    throw new Error(`Opus HTTP ${r.status}${motivo ? `: ${motivo}` : ""}`);
+  }
   return j;
 }
 
@@ -131,7 +137,14 @@ Deno.serve(async (req) => {
       if (!ID.test(b.arquivo ?? "")) return json({ erro: "Arquivo inválido" }, 400);
       // a Opus só importa link público: o bruto fica aberto até os cortes chegarem (ação cortes)
       await g(`${DRIVE}/${b.arquivo}/permissions`, { method: "POST", body: JSON.stringify({ role: "reader", type: "anyone" }) });
-      const pj = await opus("/clip-projects", { method: "POST", body: JSON.stringify({ videoUrl: `https://drive.google.com/file/d/${b.arquivo}/view` }) });
+      let pj;
+      try {
+        pj = await opus("/clip-projects", { method: "POST", body: JSON.stringify({ videoUrl: `https://drive.google.com/file/d/${b.arquivo}/view` }) });
+      } catch (e) {
+        // a Opus recusou: o bruto não fica público à toa
+        await fetch(`${DRIVE}/${b.arquivo}/permissions/anyoneWithLink`, { method: "DELETE", headers: { Authorization: `Bearer ${tok}` } });
+        throw e;
+      }
       const projeto = pj.projectId ?? pj.id ?? pj.data?.projectId ?? pj.data?.id;
       if (!projeto) throw new Error("A Opus não devolveu o código do projeto");
       return json({ projeto });
