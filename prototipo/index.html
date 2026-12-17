@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Furla Intelligence Hub</title>
+<title>Rafael Furlanetti</title>
 <meta name="claude:search" content="Protótipo funcional de um hub de operação com CRM, em preto e verde menta. Reúne visão executiva, eventos em Kanban, programa de ligações, produção de conteúdo, contatos, métricas, agenda, administrativo, permissões e roteiro de implantação. Os dados são de demonstração e as integrações aparecem como conexões previstas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
@@ -240,7 +240,7 @@ tr.clickable:hover td{background:var(--surface2)}
 <body>
 <div class="app">
   <aside class="side" id="side">
-    <div class="brand"><div><b>Furla</b><span>Intelligence Hub</span></div></div>
+    <div class="brand"><div><b>Rafael Furlanetti</b></div></div>
     <nav class="nav" id="nav" aria-label="Módulos"></nav>
   </aside>
   <div class="main">
@@ -263,7 +263,7 @@ tr.clickable:hover td{background:var(--surface2)}
       <span id="quem" class="muted"></span>
       <button class="btn sm ghost" data-a="sair">Sair</button>
     </div>
-    <main class="view" id="view"><div class="wrap"><div class="head"><div><h1>Furla Intelligence Hub</h1><p>Carregando a demonstração.</p></div></div></div></main>
+    <main class="view" id="view"><div class="wrap"><div class="head"><div><h1>Rafael Furlanetti</h1><p>Carregando a demonstração.</p></div></div></div></main>
   </div>
 </div>
 <div class="shade" id="shade" data-a="close"></div>
@@ -271,7 +271,7 @@ tr.clickable:hover td{background:var(--surface2)}
 <div class="modal" id="modal"><div class="box" id="modalbox"></div></div>
 <div class="reuniao" id="reuniao" role="dialog" aria-label="Modo reunião"></div>
 <div class="toast" id="toast" role="status"></div>
-<div class="modal" id="login"><div class="lg"><div class="lg-foto" role="img" aria-label="Rafael Furlanetti em uma palestra"></div><div class="lg-in"><span class="lg-k">Furla Intelligence Hub</span><h1>Rafael<br>Furlanetti</h1><p class="lg-s">Decisões, agenda e resultados em um só lugar.</p><form id="f-login"><label for="fl-u" style="position:absolute;left:-9999px">Login</label><input type="text" id="fl-u" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Seu login"><button class="btn pri" type="submit">Entrar</button></form><p id="fl-erro" class="muted" style="margin:10px 0 0;color:var(--crit)" hidden>Não encontramos esse login. Confira com a coordenação.</p></div></div></div>
+<div class="modal" id="login"><div class="lg"><div class="lg-foto" role="img" aria-label="Rafael Furlanetti em uma palestra"></div><div class="lg-in"><span class="lg-k"></span><h1>Rafael<br>Furlanetti</h1><p class="lg-s">Decisões, agenda e resultados em um só lugar.</p><form id="f-login"><label for="fl-u" style="position:absolute;left:-9999px">Login</label><input type="text" id="fl-u" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Seu login"><button class="btn pri" type="submit">Entrar</button></form><p id="fl-erro" class="muted" style="margin:10px 0 0;color:var(--crit)" hidden>Não encontramos esse login. Confira com a coordenação.</p></div></div></div>
 
 <script>
 (function(){
@@ -568,7 +568,7 @@ function reuniao(){if(RN==null)return;var I=ind(),n=RN,h='';
   '<div class="card"><h2 style="margin-bottom:10px">Programa de ligações</h2><div class="etapas">'+LIG.map(function(x,k){return '<div class="item"><div class="muted">'+x+'</div><div class="big" style="font-size:28px">'+S.insc.filter(function(i){return i.etapa>=k}).length+'</div></div>'}).join('')+'</div><p style="margin:12px 0 0">'+pl(I.autP.length,'autorização pendente','autorizações pendentes')+(I.autTrava.length?', '+I.autTrava.length+' trava a próxima gravação':'')+'.</p></div>';
  if(n===4)h='<h1>Próximos passos</h1><div class="grid g2"><div class="card"><h2 style="margin-bottom:10px">Agenda até domingo</h2><div class="stack" style="gap:8px">'+(S.agenda.filter(function(a){return a.dia>=HOJE}).sort(porHora).map(function(a){return '<div><b class="prazo">'+(a.dia===HOJE?'Hoje':DIAS[a.dia])+', '+a.hora+'</b> · '+e(a.titulo)+'</div>'}).join('')||'<div class="muted">Sem compromissos até domingo.</div>')+'</div></div>'+
   '<div class="card"><h2 style="margin-bottom:10px">Tarefas abertas por pessoa</h2><div class="stack">'+(Object.keys(PERFIS).map(function(k){var l=S.tarefas.filter(function(t){return t.quem===k&&!t.ok});if(!l.length)return '';return '<div><b>'+PERFIS[k]+'</b>'+l.map(function(t){var i=DIAS.indexOf(t.prazo),at=i>=0&&i<HOJE;return '<div class="row between" style="margin-top:4px"><span>'+e(t.txt)+'</span><span class="prazo '+(at?'late':i===HOJE?'hoje':'')+'">'+(at?'atrasada · ':'')+e(t.prazo)+'</span></div>'}).join('')+'</div>'}).join('')||'<div class="muted">Nenhuma tarefa aberta.</div>')+'</div></div></div>';
- $('reuniao').innerHTML='<div class="rtop"><span><b style="color:var(--text);font-weight:500">Furla Intelligence Hub</b> · Reunião da semana</span><button class="btn sm" data-a="reuniaosair">Sair do modo reunião</button></div><div class="rbody"><div class="rin">'+h+'</div></div>'+
+ $('reuniao').innerHTML='<div class="rtop"><span><b style="color:var(--text);font-weight:500">Rafael Furlanetti</b> · Reunião da semana</span><button class="btn sm" data-a="reuniaosair">Sair do modo reunião</button></div><div class="rbody"><div class="rin">'+h+'</div></div>'+
   '<div class="rnav"><button class="btn" data-a="reuniaoir" data-v="-1" '+(n===0?'disabled':'')+'>Anterior</button><span>'+(n+1)+' de '+RT.length+' · '+RT[n]+'</span><button class="btn pri" data-a="reuniaoir" data-v="1" '+(n===RT.length-1?'disabled':'')+'>Próxima</button></div>';
  $('reuniao').classList.add('open')}
 
