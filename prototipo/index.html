@@ -193,7 +193,7 @@ tr.clickable:hover td{background:var(--surface2)}
   </aside>
   <div class="main">
     <div class="demobar" id="demobar">
-      <span class="dot" aria-hidden="true"></span><b>Demonstração</b><span class="db-x">dados fictícios</span>
+      <span class="dot" aria-hidden="true"></span><b>Ambiente de testes</b><span class="db-x">não é a apresentação</span>
       <span class="db-x"><label for="perfil" style="display:inline;margin:0 6px 0 0">Ver como</label><select id="perfil" class="inline" aria-label="Perfil de acesso">
         <option value="rafael">Rafael · Decisor</option>
         <option value="caio">Caio · Coordenação</option>
@@ -223,7 +223,7 @@ tr.clickable:hover td{background:var(--surface2)}
 <script>
 (function(){
 'use strict';
-var KEY='fih-demo-v1';
+var KEY='fih-teste-v1'; // branch de testes: linha 2 do banco e armazenamento próprio no navegador
 var VIEWS=[
  ['visao','Início'],['metricas','Resultados'],['oportunidades','Oportunidades'],['ligacoes','Programa de ligações'],['agenda','Agenda'],
  ['producao','Produção'],['contatos','Contatos'],['administrativo','Administrativo'],['equipe','Equipe e permissões']
@@ -319,7 +319,7 @@ function seed(){return {
 
 var S;
 /* ---------- estado compartilhado no Supabase ---------- */
-var SB='https://xkippechvesmexmelxjk.supabase.co/rest/v1/hub_estado?id=eq.1',SBH={apikey:'sb_publishable_C-C4i7qmFifSJEOt_97-2g_hM468-1z','Content-Type':'application/json'};
+var SB='https://xkippechvesmexmelxjk.supabase.co/rest/v1/hub_estado?id=eq.2',SBH={apikey:'sb_publishable_C-C4i7qmFifSJEOt_97-2g_hM468-1z','Content-Type':'application/json'};
 // shortcut: login só pelo nome, sem senha, para a apresentação. Trocar por Supabase Auth com senha antes de usar dados reais.
 var LOGINS={rafaellogin:'rafael',caiologin:'caio',nayaralogin:'nayara',editorlogin:'editor'};
 var eu=localStorage.getItem(KEY+'-login'),ver=0,busy=false,pend=false,ATU=null;
