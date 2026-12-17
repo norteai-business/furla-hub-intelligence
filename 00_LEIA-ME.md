@@ -32,12 +32,12 @@ Lista de pendências para quando o desenvolvedor pedir a evolução do protótip
 ## Regras que não podem ser quebradas
 
 - **Nome:** Furla Intelligence Hub.
-- **Identidade visual:** preto com verde menta (#1FE08F) e fonte Poppins. Os tokens de cor e as fontes estão no bloco `:root` do arquivo. Use sempre os tokens.
+- **Identidade visual:** preto com verde menta (#1FE08F), fonte Poppins nos textos e Oswald (token `--cond`) nos títulos grandes. O login usa a foto do Rafael em tela cheia e o Início mostra os módulos como cartões com foto. Os tokens de cor e as fontes estão no bloco `:root` do arquivo. Use sempre os tokens.
 - **Idioma:** tudo em português do Brasil.
 - **Honestidade dos dados:** todo dado fictício continua identificado como demonstração. Todo indicador mostra a fonte, a data de atualização e se é "registro no Hub" ou "conexão prevista". Não remova esses rótulos.
 - **Sem integrações reais no protótipo.** Nada de chamadas a APIs externas. Publicação e avisos são simulados.
 - **Não prometa na tela o que não foi validado.** Publicação automática em vários canais aparece como fase futura. A automação com IA aparece como fila supervisionada, com aprovação humana.
-- **Enquanto for protótipo, um arquivo só:** HTML, CSS e JavaScript puro em `index.html`, sem bibliotecas, sem servidor e sem etapa de build. No sistema real, a arquitetura é decisão do desenvolvedor.
+- **Enquanto for protótipo, um arquivo só de código:** HTML, CSS e JavaScript puro em `index.html`, mais as fotos em `prototipo/img/` (`furla.jpg` no login e uma por módulo, com o nome da chave do módulo), sem bibliotecas, sem servidor e sem etapa de build. No sistema real, a arquitetura é decisão do desenvolvedor.
 - **Não use** `alert`, `confirm` ou `prompt`. Use os diálogos e avisos que já existem na página.
 - **Preserve o estado salvo.** A chave do navegador é `fih-demo-v1`. Se mudar a estrutura dos dados, converta o que já está salvo ou troque a chave e explique.
 - **Celular:** a tela do Rafael precisa funcionar bem em 390 px de largura, sem rolagem lateral.
