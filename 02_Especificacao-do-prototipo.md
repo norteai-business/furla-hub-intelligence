@@ -4,20 +4,20 @@ Descreve o que `prototipo/index.html` faz hoje. Serve de referência para evolui
 
 ## Perfis de acesso
 
-O perfil é trocado no seletor "Ver como", no topo da tela.
+O perfil é trocado no seletor "Ver como", na barra de demonstração (no alto, recolhível). O link `prototipo/?entrar=rafael` abre direto no perfil do Rafael.
 
 | Perfil | Chave | Módulos iniciais | O que só ele faz |
 | --- | --- | --- | --- |
-| Rafael, decisor | `rafael` | Visão executiva, Oportunidades, Métricas, Agenda, Roteiro de implantação | Registrar a decisão de um convite |
+| Rafael, decisor | `rafael` | Início, Resultados, Oportunidades, Programa de ligações, Agenda | Registrar a decisão de um convite |
 | Caio, coordenação | `caio` | Todos | Mover cartões, editar fichas, criar produção, editar permissões |
-| Nayara, administrativo | `nayara` | Visão executiva, Agenda, Contatos, Administrativo, Equipe e permissões | Nada exclusivo; muda horários e marca pagamentos |
+| Nayara, administrativo | `nayara` | Início, Agenda, Contatos, Administrativo, Equipe e permissões | Nada exclusivo; muda horários e marca pagamentos |
 | Editor de cortes | `editor` | Produção, Agenda | Nada exclusivo |
 
 A coordenação pode ligar e desligar módulos de qualquer perfil em Equipe e permissões. Ela não pode tirar de si mesma o acesso a esse módulo.
 
 ## Módulos
 
-### Visão executiva (`visao`)
+### Início (`visao`)
 
 - Para o Rafael, as decisões pendentes aparecem antes dos indicadores.
 - Cada decisão mostra organizador, data, valor, público e prazo, com três ações: aceitar, pedir mais informações e recusar.
@@ -131,11 +131,21 @@ Todos os registros ficam no objeto de estado `S`.
 
 ## Acrescentado depois da primeira versão
 
-- **Resumo semanal (`resumo`)**: resultados com fonte, itens que precisam de ação, decisões registradas pelo Rafael e tarefas abertas por pessoa. Visível para Rafael e coordenação.
+- **Resumo semanal**: unido ao Início na reformulação. Era: resultados com fonte, itens que precisam de ação, decisões registradas pelo Rafael e tarefas abertas por pessoa. Visível para Rafael e coordenação.
 - **Tarefas**: a coordenação cria e edita tarefas (texto, responsável, prazo) em Equipe e permissões.
 - **Administrativo**: coordenação e administrativo cadastram contrato, nota fiscal ou pagamento. Contrato entra como "Em revisão"; nota e pagamento vencidos antes de 15/12/2026 entram como "Em atraso".
 - **Ficha de contato**: clicar em um contato abre oportunidades, inscrições e compromissos ligados a ele.
 - **Estado compartilhado**: o estado fica na tabela `hub_estado` do Supabase (`supabase/schema.sql`), com login por nome para a apresentação.
-- **Mídia paga (`midia`)**: alcance, frequência, CTR, CPC, custo por inscrição e investido dos últimos 30 dias pela Marketing API da Meta (função `instagram`, token EAA com `ads_read`). Sem conexão, os indicadores aparecem como "conexão prevista".
+- **Mídia paga**: virou a aba "Mídia paga" de Resultados, com dados de demonstração. A leitura ao vivo abaixo fica prevista: alcance, frequência, CTR, CPC, custo por inscrição e investido dos últimos 30 dias pela Marketing API da Meta (função `instagram`, token EAA com `ads_read`). Sem conexão, os indicadores aparecem como "conexão prevista".
 - **Edição de cortes com a Opus Clip (Produção)**: coordenação ou editor clica em "Enviar vídeo bruto" e escolhe a produção e o arquivo. O vídeo vai do navegador direto para `02_Brutos` no Drive e o Hub cria o projeto na Opus. O link do bruto fica público só até os cortes chegarem. A cada minuto o Hub confere se os cortes ficaram prontos, copia cada um para `03_Edicao` e o coloca na fila de aprovação com "Ver corte". Ao aprovar, o arquivo vai para `04_Aprovados`. Só então aparece "Publicar", que escolhe a rede conectada na Opus, título, legenda e, se quiser, o horário. A função recusa publicar um corte que não esteja aprovado no Hub. Depois de publicado, o arquivo vai para `05_Publicados`. Tudo está na função `google` e usa os secrets `OPUS_API_KEY` e, se houver mais de uma organização, `OPUS_ORG_ID`. As redes são conectadas uma vez dentro da Opus.
 - **Inscrições pelo site (Programa de ligações)**: o formulário público fica em `inscricao/index.html`. Ele grava nome, WhatsApp, e-mail, Instagram, cidade, tema e consentimento, mais a origem do primeiro acesso: `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, site de origem e página. Também registra visita, início do preenchimento e envio por sessão. O link do ManyChat deve levar os UTMs, por exemplo `inscricao/?utm_source=instagram&utm_medium=manychat&utm_campaign=ligacao`. As tabelas estão em `supabase/inscricoes.sql`. O site só consegue gravar, e a leitura é feita pela função `leads`, que exige a chave `HUB_CHAVE`. No Hub, o Programa de ligações mostra a origem das inscrições (visitas, começaram, enviaram e conversão por origem e campanha) e a lista de inscrições do site com link para o WhatsApp. Caio muda a etapa e Rafael vê a lista sem editar. O Rafael passou a ver o Programa de ligações.
+
+## Reformulação de 17/12/2026 (guia de reformulação)
+
+- **Dados de demonstração**: as telas do Rafael leem um conjunto fixo de dados fictícios com 12 semanas de histórico, e todo cartão tem o selo "dado de demonstração", com fonte e horário ao passar o mouse. A demonstração acontece sempre na terça, 15/12/2026.
+- **Conexões (`#conexoes`)**: aberta pela barra de demonstração ou pelo Roteiro. Mostra, identificadas como "conta de teste da equipe", as leituras ao vivo de Instagram, YouTube, Google Agenda e Drive e formulário do site. Se uma fonte falha, aparece o último valor e "Atualização indisponível desde DD/MM. A equipe foi avisada." Os eventos reais do Google Agenda aparecem só aqui. Insights do Instagram e Meta Ads ficam como "Prevista" no Roteiro.
+- **Início do Rafael**: cabe em uma tela de 1440×900. Ordem: linha de abertura, decisões por prazo ("vence hoje" em âmbar, vencido em vermelho), hoje e amanhã, quatro indicadores com variação contra a semana anterior, o que mudou e uma linha por frente. Setas voltam às semanas fechadas.
+- **Decisões**: aceitar pede confirmação; recusar pede motivo e pedir informações pede o que falta, os dois com opções prontas. O aviso traz "Desfazer" por 7 segundos. O cartão decidido vai para "Decidido hoje", e o pedido aparece na ficha e no quadro.
+- **Navegação**: o menu do Rafael é Início, Resultados, Oportunidades, Programa de ligações e Agenda. Conexões e Roteiro saem do menu. Cada "Abrir" leva à tela já filtrada, a troca de tela volta ao topo e o contador do menu conta o que aguarda aquela pessoa.
+- **Indicadores**: calculados em um só lugar (`ind()` no código). Autorizações aparecem como "4 pendentes, 1 trava a próxima gravação"; valores separados em "em negociação" e "aprovados".
+- **Mensagens**: erros das plataformas vão para o console do navegador; a tela mostra só frases em português.
