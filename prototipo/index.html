@@ -314,7 +314,7 @@ function entrar(){$('login').classList.remove('open');$('view').innerHTML='<div 
  puxar().then(function(){route();puxarIG();puxarYT();puxarGoogle();puxarOpus()}).catch(function(){$('view').innerHTML='<div class="wrap"><div class="card"><h2>Não foi possível abrir o Hub</h2><p class="muted">O banco de dados não respondeu. Confira a conexão e recarregue a página.</p></div></div>'})}
 function $(id){return document.getElementById(id)}
 function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function brl(v){return v?'R$ '+Number(v).toLocaleString('pt-BR'):'Sem cachê'}
+function brl(v){return v?'R$\u00a0'+Number(v).toLocaleString('pt-BR'):'Sem cachê'}
 function dt(s){if(!s)return '—';var p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
 function agora(){var d=new Date(),w=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][d.getDay()];return w+' '+String(d.getDate()).padStart(2,'0')+', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function quem(){return PERFIS[S.perfil]}
@@ -406,7 +406,7 @@ R.visao=function(){
   (function(g){return '<div class="card kpi"><div class="lab">Seguidores no Instagram</div><b>'+g.v+'</b><div class="delta">'+e(g.d)+'</div>'+src(g.f,g.q,g.st)+'</div>'})(igKpi())+
   (function(g){return '<div class="card kpi"><div class="lab">Inscritos no YouTube</div><b>'+g.v+'</b><div class="delta">'+e(g.d)+'</div>'+src(g.f,g.q,g.st)+'</div>'})(ytKpi())+
   '<div class="card kpi"><div class="lab">Inscrições no programa de ligações</div><b>'+S.insc.length+'</b><div class="delta">'+S.insc.filter(function(i){return i.etapa===0}).length+' novas esta semana</div>'+src('Hub','agora','manual')+'</div>'+
-  '<div class="card kpi"><div class="lab">Valor em negociação</div><b>'+brl(S.ops.filter(function(o){return o.etapa<5}).reduce(function(s,o){return s+o.valor},0)).replace('R$ ','R$ ')+'</b><div class="delta">'+S.ops.filter(function(o){return o.etapa<5}).length+' oportunidades abertas</div>'+src('Hub','agora','manual')+'</div></div>';
+  '<div class="card kpi"><div class="lab">Valor em negociação</div><b>'+brl(S.ops.filter(function(o){return o.etapa<5}).reduce(function(s,o){return s+o.valor},0)).replace('R$\u00a0','R$\u00a0')+'</b><div class="delta">'+S.ops.filter(function(o){return o.etapa<5}).length+' oportunidades abertas</div>'+src('Hub','agora','manual')+'</div></div>';
  var D='<div class="grid g21" style="margin-bottom:16px"><div class="card"><div class="row between"><h2>Decisões que aguardam o Rafael</h2><span class="n '+(dec.length?'warn':'ok')+'">'+dec.length+' pendentes</span></div><div class="stack">';
  if(!dec.length)D+='<p class="muted">Nenhuma decisão pendente. A equipe já tem o próximo passo de cada convite.</p>';
  dec.forEach(function(o){D+='<div class="item attn"><div class="row between"><b>'+e(o.titulo)+'</b><span class="pill">'+e(o.tipo)+'</span></div>'+
@@ -534,7 +534,7 @@ R.agenda=function(){
 
 R.midia=function(){
  var m=MIDIA,live=!!m,q=live?IG.hora:'—',st=live?'live':'api',f='Meta Ads'+(live?' ('+m.conta+')':'');
- var rs=function(v){return v==null?'—':'R$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})},pc=function(v){return v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%'},dc=function(v){return v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2})};
+ var rs=function(v){return v==null?'—':'R$\u00a0'+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})},pc=function(v){return v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%'},dc=function(v){return v==null?'—':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2})};
  var h=head('Mídia paga','Campanhas da Meta nos últimos 30 dias: alcance, frequência, cliques e quanto custa cada inscrição.');
  if(!live)h+='<p class="muted" style="margin:-8px 0 16px">'+(IG&&IG.diag&&IG.diag.midia?'Sem dados da Meta Ads. Resposta da Meta: '+e(IG.diag.midia):'A conexão com a Meta Ads ainda não está ativa. Os indicadores aparecem aqui quando estiver.')+'</p>';
  h+='<div class="grid g3" style="margin-bottom:16px">'+[['Alcance',live?num(m.alcance):'—'],['Frequência',live?dc(m.frequencia):'—'],['CTR',live?pc(m.ctr):'—'],['CPC',live?rs(m.cpc):'—'],['Custo por inscrição',live?rs(m.custoInscricao):'—'],['Investido',live?rs(m.gasto):'—']].map(function(k){return '<div class="card kpi"><div class="lab">'+k[0]+'</div><b>'+k[1]+'</b>'+src(f,q,st)+'</div>'}).join('')+'</div>';
