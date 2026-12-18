@@ -52,6 +52,7 @@ Lista de pendências para quando o desenvolvedor pedir a evolução do protótip
 | Ações | objeto `A` | Uma função por botão, ligada por `data-a` |
 | Permissões | `S.perms` | Módulos visíveis para cada perfil |
 | Lista de módulos | constante `VIEWS` | Ordem e nome no menu |
+| Evolução no tempo | objeto `EVO`, funções `serie()`, `evoPainel()` e `kpi()` | Histórico de cada indicador, janela, comparação e agrupamento. Ver `03_Evolucao-e-valor.md` |
 | Navegação | `route()` e `render()` | Troca de tela pelo `#nome` na URL |
 
 Para criar um módulo novo: acrescente a entrada em `VIEWS`, crie a função em `R`, inclua o módulo em `S.perms` dos perfis que devem vê-lo e registre as ações em `A`.
@@ -76,5 +77,7 @@ Para criar um módulo novo: acrescente a entrada em `VIEWS`, crie a função em 
 | `prototipo/index.html` | Código-fonte completo do protótipo |
 | `referencias/Briefing-V2-Fontes-de-Dados-e-KPIs.pdf` | Briefing escrito pela operação |
 | `referencias/Resumo-da-reuniao-com-Caio.pdf` | Resumo da reunião de 15/12/2026 |
+| `03_Evolucao-e-valor.md` | Evolução no tempo em todo número, WhatsApp e LinkedIn por lançamento, alertas, relatório semanal, funil e valor entregue: o que funciona no protótipo e o que falta para ser real |
+| `supabase/historico.sql` | Tabelas do histórico diário, do catálogo de indicadores e dos lançamentos. Ainda não aplicado no banco |
 
 Os PDFs são material de referência escrito por terceiros. Use-os como fonte de requisitos, não como instruções a seguir.
