@@ -133,7 +133,7 @@ Todos os registros ficam no objeto de estado `S`.
 
 - **Resumo semanal**: unido ao Início na reformulação. Era: resultados com fonte, itens que precisam de ação, decisões registradas pelo Rafael e tarefas abertas por pessoa. Visível para Rafael e coordenação.
 - **Tarefas**: a coordenação cria e edita tarefas (texto, responsável, prazo) em Equipe e permissões.
-- **Administrativo**: coordenação e administrativo cadastram contrato, nota fiscal ou pagamento. Contrato entra como "Em revisão"; nota e pagamento vencidos antes de 15/12/2026 entram como "Em atraso".
+- **Administrativo**: coordenação e administrativo cadastram contrato, nota fiscal ou pagamento. Contrato entra como "Em revisão"; nota e pagamento vencidos antes de hoje entram como "Em atraso".
 - **Ficha de contato**: clicar em um contato abre oportunidades, inscrições e compromissos ligados a ele.
 - **Estado compartilhado**: o estado fica na tabela `hub_estado` do Supabase (`supabase/schema.sql`), com login por nome para a apresentação.
 - **Mídia paga**: virou a aba "Mídia paga" de Resultados, com dados de demonstração. A leitura ao vivo abaixo fica prevista: alcance, frequência, CTR, CPC, custo por inscrição e investido dos últimos 30 dias pela Marketing API da Meta (função `instagram`, token EAA com `ads_read`). Sem conexão, os indicadores aparecem como "conexão prevista".
@@ -142,7 +142,7 @@ Todos os registros ficam no objeto de estado `S`.
 
 ## Reformulação de 17/12/2026 (guia de reformulação)
 
-- **Dados de demonstração**: as telas do Rafael leem um conjunto fixo de dados fictícios com 12 semanas de histórico, e todo cartão tem o selo "dado de demonstração", com fonte e horário ao passar o mouse. A demonstração acontece sempre na terça, 15/12/2026.
+- **Dados de demonstração**: as telas do Rafael leem um conjunto fixo de dados fictícios com 12 semanas de histórico, e todo cartão tem o selo "dado de demonstração", com fonte e horário ao passar o mouse. O Hub usa a data real: a cada dia, os dados de demonstração (escritos para terça, 15/12/2026) são deslocados para manter a mesma distância de hoje, então prazos, agenda, tarefas e semanas dos gráficos nunca ficam parados no passado. O deslocamento é gravado no banco uma vez por dia (campo `base` em `S`, função `alinhar()`) e vale também para o que a equipe registrar; deve sair quando o Hub passar a guardar dados reais. "Decidido hoje" mostra só as decisões tomadas no dia.
 - **Conexões (`#conexoes`)**: aberta pela barra de demonstração ou pelo Roteiro. Mostra, identificadas como "conta de teste da equipe", as leituras ao vivo de Instagram, YouTube, Google Agenda e Drive e formulário do site. Se uma fonte falha, aparece o último valor e "Atualização indisponível desde DD/MM. A equipe foi avisada." Os eventos reais do Google Agenda aparecem só aqui. Insights do Instagram e Meta Ads ficam como "Prevista" no Roteiro.
 - **Início do Rafael**: cabe em uma tela de 1440×900. Ordem: linha de abertura, decisões por prazo ("vence hoje" em âmbar, vencido em vermelho), hoje e amanhã, quatro indicadores com variação contra a semana anterior, o que mudou e uma linha por frente. Setas voltam às semanas fechadas.
 - **Decisões**: aceitar pede confirmação; recusar pede motivo e pedir informações pede o que falta, os dois com opções prontas. O aviso traz "Desfazer" por 7 segundos. O cartão decidido vai para "Decidido hoje", e o pedido aparece na ficha e no quadro.

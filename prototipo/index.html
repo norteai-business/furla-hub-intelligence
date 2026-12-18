@@ -311,9 +311,29 @@ var PERFIS={rafael:'Rafael',caio:'Caio',nayara:'Nayara',editor:'Editor de cortes
 var ETAPAS=['Recebido','Qualificação','Decisão do Rafael','Aprovado','Proposta e contrato','Concluído','Recusado'];
 var LIG=['Inscrito','Triagem','Horário confirmado','Gravado','Em edição','Publicado'];
 var PECA=['Bruto recebido','Em edição','Aguardando aprovação','Aprovado','Agendado','Publicado'];
-var DIAS=['Seg 14','Ter 15','Qua 16','Qui 17','Sex 18','Sáb 19','Dom 20'];
-// a demonstração acontece sempre na terça, 15/12/2026, com a semana anterior fechada
-var HOJE=1,HOJED='2026-12-15',DIAF=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+// o Hub vive na data real; os dados de demonstração andam junto com ela (ver alinhar())
+var DSEM=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'],DIAF=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+var _h=new Date(),ANO=_h.getFullYear(),HOJE=(_h.getDay()+6)%7,HOJED=iso(Date.UTC(ANO,_h.getMonth(),_h.getDate())),SEG0=Date.UTC(ANO,_h.getMonth(),_h.getDate()-HOJE);
+function iso(ms){return new Date(ms).toISOString().slice(0,10)}
+function rotD(ms){var d=new Date(ms);return DSEM[(d.getUTCDay()+6)%7]+' '+String(d.getUTCDate()).padStart(2,'0')}
+// rótulo do dia i da agenda, contado a partir da segunda desta semana (pode passar do domingo)
+function rot(i){return rotD(SEG0+i*864e5)}
+var DIAS=[0,1,2,3,4,5,6].map(rot);
+// dias entre um rótulo como "Ter 15" e a data base (hoje, se não vier), lendo o rótulo como a data mais próxima com aquele dia do mês
+function dRel(l,base){var m=/ (\d{2})/.exec(l||''),b=base==null?Date.parse(HOJED):base,r=null;if(!m)return null;
+ for(var k=-20;k<=20;k++)if(new Date(b+k*864e5).getUTCDate()===+m[1]&&(r==null||Math.abs(k)<Math.abs(r)))r=k;return r}
+// shortcut: os dados de demonstração foram escritos para terça, 15/12/2026; a cada dia tudo é deslocado para manter a mesma distância de hoje, inclusive o que a equipe registrar. Tirar quando o Hub passar a guardar dados reais.
+function alinhar(s){var B=Date.parse(s.base||'2026-12-15'),D=Math.round((Date.parse(HOJED)-B)/864e5);if(!D){s.base=HOJED;return s}
+ var W=Math.round((SEG0-(B-((new Date(B).getUTCDay()+6)%7)*864e5))/864e5),
+  dm=function(dd,mm){var x=Date.UTC(new Date(B).getUTCFullYear(),mm-1,dd);if(x>B+180*864e5)x=Date.UTC(new Date(B).getUTCFullYear()-1,mm-1,dd);else if(x<B-180*864e5)x=Date.UTC(new Date(B).getUTCFullYear()+1,mm-1,dd);
+   var d=new Date(x+W*864e5);return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')},
+  mv=function(v){if(typeof v!=='string')return v;
+   v=v.replace(/^\d{4}-\d{2}-\d{2}(?=$|_)/,function(x){return iso(Date.parse(x)+D*864e5)});
+   // semanas ("07/12 a 13/12") andam em semanas inteiras, para continuar começando na segunda
+   v=v.replace(/(\d{2})\/(\d{2}) a (\d{2})\/(\d{2})/g,function(x,a,b,c,d){return dm(+a,+b)+' a '+dm(+c,+d)});
+   return v.replace(/(Seg|Ter|Qua|Qui|Sex|Sáb|Dom) \d{2}(?![\d\/])/g,function(x){var r=dRel(x,B);return r==null?x:rotD(B+(r+D)*864e5)})},
+  anda=function(o){for(var k in o){if(o[k]&&typeof o[k]==='object')anda(o[k]);else o[k]=mv(o[k])}};
+ anda(s);(s.agenda||[]).forEach(function(a){a.dia+=D-W});s.base=HOJED;return s}
 var FORMATOS=['Evento presencial','On-line','Café da manhã','Almoço','Jantar'];
 
 function seed(){return {
@@ -405,7 +425,7 @@ function dados(){var d=Object.assign({},S);delete d.perfil;return d}
 // traz o estado do banco; o banco vazio recebe a demonstração inicial
 function puxar(){return api('GET','&select=dados,versao').then(function(r){if(!r.length)throw new Error('sem linha');ver=r[0].versao;S=r[0].dados||{};ATU=new Date();
  // v4: menu e dados da reformulação; o banco antigo volta ao estado inicial da demonstração uma única vez
- if(S.v!==4){S=seed();S.perfil=eu;save()}S.perfil=eu})}
+ var mud=false;if(S.v!==4){S=seed();mud=true}if(S.base!==HOJED){alinhar(S);mud=true}S.perfil=eu;if(mud)save()})}
 function save(){pend=true;if(!busy)flush()}
 // grava só se ninguém gravou antes (versão igual); senão recarrega para não apagar a alteração de outra pessoa
 function flush(){busy=true;pend=false;
@@ -454,8 +474,8 @@ function integra(nome,ok){var k=nome.split('?')[0],ls=KEY+'-con-'+k;
  .then(function(){if(S&&cur==='conexoes')render()})}
 function puxarIG(){integra('instagram',function(d){IG=d;IG.hora=hora(d.atualizado)})}
 function puxarYT(){integra('youtube',function(d){YT=d;YT.hora=hora(d.atualizado)})}
-function puxarGoogle(){integra('google?acao=agenda&de=2026-12-14&ate=2026-12-21',function(d){GHORA=hora(d.atualizado);
- GAG=d.eventos.map(function(x){return {id:'G-'+x.id,gid:x.id,g:true,dia:Math.round((Date.parse(x.data)-Date.parse('2026-12-14'))/864e5),hora:x.hora||'Dia todo',duracao:x.duracao,titulo:x.titulo,tipo:'Google Agenda',avisar:x.convidados,atualizado:d.atualizado}}).filter(function(x){return x.dia>=0&&x.dia<7})})}
+function puxarGoogle(){integra('google?acao=agenda&de='+iso(SEG0)+'&ate='+iso(SEG0+7*864e5),function(d){GHORA=hora(d.atualizado);
+ GAG=d.eventos.map(function(x){return {id:'G-'+x.id,gid:x.id,g:true,dia:Math.round((Date.parse(x.data)-SEG0)/864e5),hora:x.hora||'Dia todo',duracao:x.duracao,titulo:x.titulo,tipo:'Google Agenda',avisar:x.convidados,atualizado:d.atualizado}}).filter(function(x){return x.dia>=0&&x.dia<7})})}
 function ag(){return S.agenda.concat(GAG||[])}
 function gpost(b){return fetch(SB.split('/rest/')[0]+'/functions/v1/google',{method:'POST',headers:{apikey:SBH.apikey,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){if(d.erro)throw new Error(d.erro);return d})}
 function gget(q){return fetch(SB.split('/rest/')[0]+'/functions/v1/google?'+q,{headers:{apikey:SBH.apikey}}).then(function(r){return r.json()}).then(function(d){if(d.erro)throw new Error(d.erro);return d})}
@@ -529,12 +549,12 @@ function ind(){var o=S.ops,dec=o.filter(function(x){return x.etapa===2}).sort(fu
  return {dec:dec,decHoje:dec.filter(function(x){return x.prazo===HOJED}),
   qualif:o.filter(function(x){return x.etapa<2}),falta:o.filter(function(x){return x.etapa<2&&x.faltam.length}),
   negoc:soma(o.filter(function(x){return x.etapa<=2})),aprov:soma(o.filter(function(x){return x.etapa===3||x.etapa===4})),
-  decididas:o.filter(function(x){return x.dec}),novosConv:o.filter(function(x){return x.etapa===0}),
+  decididas:o.filter(function(x){return x.dec&&x.dec.em&&new Date(x.dec.em).toDateString()===_h.toDateString()}),novosConv:o.filter(function(x){return x.etapa===0}),
   autP:autP,autTrava:autP.filter(function(i){return i.etapa===2}),novasInsc:S.insc.filter(function(i){return i.etapa===0}),
   fila:S.pecas.filter(function(p){return p.st===2&&!p.falha}),falhas:S.pecas.filter(function(p){return p.falha}),
   edicao:S.pecas.filter(function(p){return p.st<2}),publicadas:S.pecas.filter(function(p){return p.st===5}),
   atras:S.adm.filter(function(a){return a.st==='Em atraso'}),aPagar:S.adm.filter(function(a){return a.st==='A pagar'}),assinados:S.adm.filter(function(a){return a.st==='Assinado'})}}
-function semana(i){var d=new Date(Date.UTC(2026,11,14-(11-i)*7)),f=new Date(d.getTime()+6*864e5),dd=function(x){return String(x.getUTCDate()).padStart(2,'0')+'/'+String(x.getUTCMonth()+1).padStart(2,'0')};return dd(d)+' a '+dd(f)}
+function semana(i){var d=new Date(SEG0-(11-i)*7*864e5),f=new Date(d.getTime()+6*864e5),dd=function(x){return String(x.getUTCDate()).padStart(2,'0')+'/'+String(x.getUTCMonth()+1).padStart(2,'0')};return dd(d)+' a '+dd(f)}
 function chart(v,nome,fm){var W=640,H=210,L=64,R=14,T=14,B=30,mn=Math.min.apply(null,v),mx=Math.max.apply(null,v),pad=(mx-mn)*.15||1;mn-=pad;mx+=pad;
  var x=function(i){return L+i*(W-L-R)/(v.length-1)},y=function(n){return T+(1-(n-mn)/(mx-mn))*(H-T-B)},d=v.map(function(n,i){return (i?'L':'M')+x(i).toFixed(1)+' '+y(n).toFixed(1)}).join(' ');
  return '<svg class="chart" viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="'+e(nome)+' nas últimas 12 semanas">'+[0,.5,1].map(function(f){var t=mn+f*(mx-mn);return '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(t).toFixed(1)+'" y2="'+y(t).toFixed(1)+'" stroke="#222624"/><text x="'+(L-8)+'" y="'+(y(t)+4).toFixed(1)+'" text-anchor="end">'+fm(t)+'</text>'}).join('')+
@@ -593,8 +613,8 @@ function reuniao(){if(RN==null)return;var I=ind(),n=RN,h='';
  if(n===3){var RL=relLinhas(),ra=alertas();h='<h1>Evolução</h1><div class="card"><div class="tablewrap"><table><thead><tr><th>Indicador</th><th class="num">Agora</th><th class="num">Contra a semana anterior</th><th class="num">Últimas 4 semanas</th><th class="num">Últimos 12 meses</th></tr></thead><tbody>'+RL.map(function(l){return '<tr><td><b>'+e(l.s.canal)+'</b> <span class="muted">'+e(l.s.nome)+'</span></td><td class="num">'+fmt(l.s,l.agora)+'</td><td class="num">'+dv(l.s,l.sem[0],l.sem[1])+'</td><td class="num">'+dv(l.s,l.mes[0],l.mes[1])+'</td><td class="num">'+dv(l.s,l.ano[0],l.ano[1])+'</td></tr>'}).join('')+'</tbody></table></div><p class="muted" style="margin:10px 0 0;font-size:13px">Últimas 4 semanas contra as 4 anteriores; últimos 12 meses contra os 12 anteriores.</p></div>'+(ra.length?'<div class="card"><h2 style="margin-bottom:10px">Fora do normal nesta semana</h2><div class="stack" style="gap:8px">'+ra.slice(0,4).map(function(a){return '<div><span class="dotk '+(a.bom?'ok':'crit')+'"></span>'+e(a.txt)+'</div>'}).join('')+'</div></div>':'')}
  if(n===4)h='<h1>Eventos e programa</h1><div class="card"><h2 style="margin-bottom:10px">Eventos por etapa</h2><div class="etapas">'+ETAPAS.map(function(x,i){var l=S.ops.filter(function(o){return o.etapa===i});return '<div class="item"><div class="muted">'+x+'</div><div class="big" style="font-size:28px">'+l.length+'</div><div class="muted">'+(soma(l)?total(soma(l)):'&nbsp;')+'</div></div>'}).join('')+'</div></div>'+
   '<div class="card"><h2 style="margin-bottom:10px">Programa de ligações</h2><div class="etapas">'+LIG.map(function(x,k){return '<div class="item"><div class="muted">'+x+'</div><div class="big" style="font-size:28px">'+S.insc.filter(function(i){return i.etapa>=k}).length+'</div></div>'}).join('')+'</div><p style="margin:12px 0 0">'+pl(I.autP.length,'autorização pendente','autorizações pendentes')+(I.autTrava.length?', '+I.autTrava.length+' trava a próxima gravação':'')+'.</p></div>';
- if(n===5)h='<h1>Próximos passos</h1><div class="grid g2"><div class="card"><h2 style="margin-bottom:10px">Agenda até domingo</h2><div class="stack" style="gap:8px">'+(S.agenda.filter(function(a){return a.dia>=HOJE}).sort(porHora).map(function(a){return '<div><b class="prazo">'+(a.dia===HOJE?'Hoje':DIAS[a.dia])+', '+a.hora+'</b> · '+e(a.titulo)+'</div>'}).join('')||'<div class="muted">Sem compromissos até domingo.</div>')+'</div></div>'+
-  '<div class="card"><h2 style="margin-bottom:10px">Tarefas abertas por pessoa</h2><div class="stack">'+(Object.keys(PERFIS).map(function(k){var l=S.tarefas.filter(function(t){return t.quem===k&&!t.ok});if(!l.length)return '';return '<div><b>'+PERFIS[k]+'</b>'+l.map(function(t){var i=DIAS.indexOf(t.prazo),at=i>=0&&i<HOJE;return '<div class="row between" style="margin-top:4px"><span>'+e(t.txt)+'</span><span class="prazo '+(at?'late':i===HOJE?'hoje':'')+'">'+(at?'atrasada · ':'')+e(t.prazo)+'</span></div>'}).join('')+'</div>'}).join('')||'<div class="muted">Nenhuma tarefa aberta.</div>')+'</div></div></div>';
+ if(n===5)h='<h1>Próximos passos</h1><div class="grid g2"><div class="card"><h2 style="margin-bottom:10px">Agenda até domingo</h2><div class="stack" style="gap:8px">'+(S.agenda.filter(function(a){return a.dia>=HOJE&&a.dia<=6}).sort(porHora).map(function(a){return '<div><b class="prazo">'+(a.dia===HOJE?'Hoje':rot(a.dia))+', '+a.hora+'</b> · '+e(a.titulo)+'</div>'}).join('')||'<div class="muted">Sem compromissos até domingo.</div>')+'</div></div>'+
+  '<div class="card"><h2 style="margin-bottom:10px">Tarefas abertas por pessoa</h2><div class="stack">'+(Object.keys(PERFIS).map(function(k){var l=S.tarefas.filter(function(t){return t.quem===k&&!t.ok});if(!l.length)return '';return '<div><b>'+PERFIS[k]+'</b>'+l.map(function(t){var r=dRel(t.prazo),at=r!=null&&r<0;return '<div class="row between" style="margin-top:4px"><span>'+e(t.txt)+'</span><span class="prazo '+(at?'late':r===0?'hoje':'')+'">'+(at?'atrasada · ':'')+e(t.prazo)+'</span></div>'}).join('')+'</div>'}).join('')||'<div class="muted">Nenhuma tarefa aberta.</div>')+'</div></div></div>';
  $('reuniao').innerHTML='<div class="rtop"><span><b style="color:var(--text);font-weight:500">Rafael Furlanetti</b> · Reunião da semana</span><button class="btn sm" data-a="reuniaosair">Sair do modo reunião</button></div><div class="rbody"><div class="rin">'+h+'</div></div>'+
   '<div class="rnav"><button class="btn" data-a="reuniaoir" data-v="-1" '+(n===0?'disabled':'')+'>Anterior</button><span>'+(n+1)+' de '+RT.length+' · '+RT[n]+'</span><button class="btn pri" data-a="reuniaoir" data-v="1" '+(n===RT.length-1?'disabled':'')+'>Próxima</button></div>';
  $('reuniao').classList.add('open')}
@@ -636,7 +656,7 @@ function modCards(I){var raf=S.perfil==='rafael',hoje=S.agenda.filter(function(a
  M={metricas:['Redes e site',num(MET.Instagram.s[11])+' no Instagram'],
   oportunidades:['Convites e parcerias',raf?pl(I.dec.length,'decisão pendente','decisões pendentes'):pl(I.qualif.length,'em qualificação','em qualificação')],
   ligacoes:['Inscrições e gravações',pl(I.autP.length,'autorização pendente','autorizações pendentes')],
-  agenda:['Semana de 14 a 20/12',pl(hoje,'compromisso hoje','compromissos hoje')],
+  agenda:['Semana de '+semana(11),pl(hoje,'compromisso hoje','compromissos hoje')],
   producao:['Cortes e publicações',pl(I.fila.length,'corte aguardando aprovação','cortes aguardando aprovação')],
   contatos:['Organizadores e inscritos',''],
   administrativo:['Contratos e pagamentos',pl(I.atras.length,'pagamento em atraso','pagamentos em atraso')],
@@ -646,7 +666,7 @@ function modCards(I){var raf=S.perfil==='rafael',hoje=S.agenda.filter(function(a
 R.visao=function(){var I=ind(),p=S.perfil,raf=p==='rafael',dec=I.dec;
  if(sem<0)return '<div class="head"><div>'+semNav()+'<h1 style="margin-top:8px">Semana de '+semana(11+sem)+'</h1><p>Semana fechada. Os números comparam com a semana anterior a ela.</p></div><div class="row"><button class="btn" data-a="sem" data-v="0">Voltar para esta semana</button></div></div>'+indicadores();
  var hoje=S.agenda.filter(function(a){return a.dia===HOJE&&(!raf||a.avisar.indexOf('Rafael')>=0)}).sort(porHora);
- var abre=DIAF[HOJE]+', 15/12. '+(dec.length?pl(dec.length,'decisão aguarda você','decisões aguardam você')+(I.decHoje.length?', '+I.decHoje.length+' vence hoje':'')+'.':'Nenhuma decisão aguarda você.'),
+ var abre=DIAF[HOJE]+', '+dt(HOJED).slice(0,5)+'. '+(dec.length?pl(dec.length,'decisão aguarda você','decisões aguardam você')+(I.decHoje.length?', '+I.decHoje.length+' vence hoje':'')+'.':'Nenhuma decisão aguarda você.'),
   hj=hoje.length?'Hoje: '+hoje.map(function(a){return a.titulo.charAt(0).toLowerCase()+a.titulo.slice(1)+' às '+hh(a.hora)}).join(' e ')+'.':'Hoje: sem compromissos.';
  var D=dec.length?'<div class="card"><div class="cardhead"><h2>Decisão do Rafael</h2><span class="n warn">'+dec.length+'</span></div><div class="stack">'+dec.map(cardDec).join('')+'</div>':'<div class="card"><div class="cardhead" style="margin:0"><h2>Decisão do Rafael</h2><span class="muted">Nenhuma decisão pendente</span></div>';
  if(I.decididas.length)D+='<h3 style="margin:16px 0 8px">Decidido hoje</h3><div class="stack">'+I.decididas.map(cardDecidido).join('')+'</div>';D+='</div>';
@@ -677,7 +697,7 @@ R.visao=function(){var I=ind(),p=S.perfil,raf=p==='rafael',dec=I.dec;
   (allowed().indexOf('oportunidades')>=0&&decid.length?'<div class="card"><h2>Decisões registradas</h2><div class="hist">'+decid.map(function(d){return '<div class="clickable" data-a="op" data-id="'+d.o.id+'"><time>'+e(d.x.t)+'</time><b>'+e(d.o.titulo)+'</b><br><span class="muted">'+e(d.x.x)+'</span></div>'}).join('')+'</div></div>':'')+'</div>';
  return h};
 function linha(n,t,v,f,c){if(allowed().indexOf(v)<0)return '';return '<button class="linha" data-a="ir" data-v="'+v+'" data-f="'+e(f)+'"><span>'+e(t)+'</span><span class="row"><span class="n '+(n?c:'ok')+'">'+n+'</span><span class="go">Abrir</span></span></button>'}
-function tarefa(t){var i=DIAS.indexOf(t.prazo),k=t.ok||i<0?'':i<HOJE?'crit':i===HOJE?'warn':'',ed=S.perfil==='caio';
+function tarefa(t){var r=dRel(t.prazo),k=t.ok||r==null?'':r<0?'crit':r===0?'warn':'',ed=S.perfil==='caio';
  return '<div class="row" style="flex-wrap:nowrap"><label class="row" style="margin:0;color:var(--text);font-size:14px;flex:1;min-width:0;flex-wrap:nowrap"><input type="checkbox" class="chk" data-a="tarefa" data-id="'+t.id+'" id="chk-'+t.id+'" '+(t.ok?'checked':'')+'><span style="flex:1;'+(t.ok?'text-decoration:line-through;color:var(--muted)':'')+'">'+e(t.txt)+'</span><span class="pill '+k+'">'+(k==='crit'?'atrasada · ':k==='warn'?'vence hoje · ':'')+e(t.prazo)+'</span></label>'+(ed&&cur==='equipe'?'<button class="btn sm ghost" data-a="edtarefa" data-id="'+t.id+'">Editar</button>':'')+'</div>'}
 
 R.oportunidades=function(){var I=ind(),raf=S.perfil==='rafael',coord=S.perfil==='caio';
@@ -722,7 +742,7 @@ R.producao=function(){var I=ind(),fila=I.fila,falhas=I.falhas,pr=by(S.prods,prod
   var b='';if(p.st<2&&(pode||ed))b='<button class="btn sm" data-a="pavanca" data-id="'+p.id+'">'+(p.st===0?'Iniciar edição':'Enviar para aprovação')+'</button>';else if(p.st===3&&pode)b='<button class="btn sm" data-a="'+(p.opus?'publicar':'pavanca')+'" data-id="'+p.id+'">'+(p.opus?'Publicar':'Agendar')+'</button>';else if(p.st===4&&p.opus)b='<span class="muted">'+e(p.link)+'</span>';else if(p.st===4&&!p.falha&&pode)b='<button class="btn sm" data-a="pavanca" data-id="'+p.id+'">Publicar</button>';else if(p.st===5)b='<span class="muted">'+e(p.link)+'</span>';
   return '<tr><td>'+p.id+'</td><td><b>'+e(p.titulo)+'</b><br><span class="muted">'+e(p.formato)+'</span></td><td>'+e(p.canal)+'</td><td>'+e(p.resp)+'</td><td class="num">v'+p.versao+'</td><td><span class="pill '+(p.falha?'crit':p.st===5?'ok':p.st===2?'warn':'solid')+'">'+(p.falha?'Falha na postagem':PECA[p.st])+'</span></td><td class="prazo">'+e(p.prazo)+'</td><td>'+b+'</td></tr>'}).join('')+'</tbody></table></div></div>';
  h+='<div class="card"><div class="cardhead"><h2>Acervo no Drive</h2><select id="sel-prod" class="inline" aria-label="Produção">'+S.prods.map(function(x){return '<option value="'+x.id+'" '+(x.id===pr.id?'selected':'')+'>'+e(x.nome)+'</option>'}).join('')+'</select></div>'+
-  '<div class="tree">Drive da operação / 2026 / '+e(pr.frente)+' / <b>'+e(pr.nome)+'</b>\n├─ <b>01_Briefing</b>     pauta, roteiro e plano de captação · autorizações em área restrita\n├─ <b>02_Brutos</b>       vídeo, foto e áudio originais\n├─ <b>03_Edicao</b>       projetos, transcrições e cortes com versão e autoria\n├─ <b>04_Aprovados</b>    '+pl(S.pecas.filter(function(x){return x.prod===pr.id&&x.st>=3}).length,'arquivo liberado','arquivos liberados')+'\n└─ <b>05_Publicados</b>   '+pl(S.pecas.filter(function(x){return x.prod===pr.id&&x.st===5}).length,'link registrado','links registrados')+'</div>'+(pr.drive?'<div class="row" style="margin-top:12px"><a class="btn sm" href="'+e(pr.drive)+'" target="_blank" rel="noopener">Abrir no Google Drive</a>'+seloLive('Google Drive',GHORA)+'</div>':src('Google Drive'))+'</div>';
+  '<div class="tree">Drive da operação / '+ANO+' / '+e(pr.frente)+' / <b>'+e(pr.nome)+'</b>\n├─ <b>01_Briefing</b>     pauta, roteiro e plano de captação · autorizações em área restrita\n├─ <b>02_Brutos</b>       vídeo, foto e áudio originais\n├─ <b>03_Edicao</b>       projetos, transcrições e cortes com versão e autoria\n├─ <b>04_Aprovados</b>    '+pl(S.pecas.filter(function(x){return x.prod===pr.id&&x.st>=3}).length,'arquivo liberado','arquivos liberados')+'\n└─ <b>05_Publicados</b>   '+pl(S.pecas.filter(function(x){return x.prod===pr.id&&x.st===5}).length,'link registrado','links registrados')+'</div>'+(pr.drive?'<div class="row" style="margin-top:12px"><a class="btn sm" href="'+e(pr.drive)+'" target="_blank" rel="noopener">Abrir no Google Drive</a>'+seloLive('Google Drive',GHORA)+'</div>':src('Google Drive'))+'</div>';
  return h};
 
 R.contatos=function(){
@@ -756,7 +776,7 @@ function midia(){var c=MIDIA_D.c,t=function(k){return c.reduce(function(s,x){ret
 R.agenda=function(){var raf=S.perfil==='rafael',pode=S.perfil==='caio'||S.perfil==='nayara';
  var l=S.agenda.filter(function(a){return !raf||a.avisar.indexOf('Rafael')>=0});
  var h=head('Agenda',raf?'Seus compromissos e gravações da semana.':'Compromissos e gravações da semana. Ao mudar um horário, o Hub lista quem precisa ser avisado.');
- var C='<div class="card"><h2>Semana de 14 a 20 de dezembro</h2><div class="stack">'+DIAS.map(function(d,i){var x=l.filter(function(a){return a.dia===i}).sort(porHora);
+ var C='<div class="card"><h2>Semana de '+semana(11)+'</h2><div class="stack">'+DIAS.map(function(d,i){var x=l.filter(function(a){return a.dia===i}).sort(porHora);
   return '<div><div class="muted" style="font-size:13px;margin-bottom:6px">'+d+(i===HOJE?' · <span class="prazo hoje">hoje</span>':'')+'</div>'+(x.length?'<div class="stack" style="gap:6px">'+x.map(function(a){return '<div class="item agl"><b class="prazo">'+a.hora+'</b><span>'+e(a.titulo)+'</span><span class="row"><span class="pill '+(a.tipo==='Gravação'?'info':'')+'">'+a.tipo+'</span>'+(pode?'<button class="btn sm" data-a="remarcar" data-id="'+a.id+'">Mudar horário</button>':'')+'</span></div>'}).join('')+'</div>':'<div class="muted" style="font-size:14px">Sem compromissos.</div>')+'</div>'}).join('')+'</div>'+src('Google Agenda')+'</div>';
  if(raf)return h+C;
  return h+'<div class="grid g21">'+C+'<div class="card"><h2>Avisos gerados</h2>'+(S.avisos.length?'<div class="hist">'+S.avisos.map(function(a){return '<div><time>'+e(a.t)+'</time>'+e(a.x)+'</div>'}).join('')+'</div>':'<p class="muted" style="margin:0">Nenhuma mudança de agenda nesta semana.</p>')+'</div></div>'};
@@ -814,7 +834,7 @@ R.conexoes=function(){var pode=S.perfil==='caio'||S.perfil==='nayara',dd=functio
  var yt=cCon('YouTube',YT?YT.handle:'Conta de teste da equipe',YT&&[['Inscritos',num(YT.inscritos)],['Vídeos',num(YT.videos)],['Visualizações',num(YT.visualizacoes)]],YT&&YT.hora,FALHA.youtube,YT&&dd(YT.hora));
  var ev=(GAG||[]).slice().sort(porHora);
  var go=cCon('Google Agenda e Drive','Agenda da conta de teste da equipe',GAG&&[['Eventos nesta semana',num(ev.length)],['Pastas por produção',num(S.prods.filter(function(p){return p.drive}).length)]],GHORA,FALHA.google,dd(GHORA),
-  ev.length?'<div class="stack" style="gap:6px;margin-top:12px">'+ev.slice(0,4).map(function(a){return '<div class="item agl"><b class="prazo">'+DIAS[a.dia]+'</b><span>'+e(a.titulo)+' · '+e(a.hora)+'</span>'+(pode&&a.duracao!==null?'<button class="btn sm" data-a="remarcar" data-id="'+a.id+'">Mudar horário</button>':'<span></span>')+'</div>'}).join('')+'</div>':'');
+  ev.length?'<div class="stack" style="gap:6px;margin-top:12px">'+ev.slice(0,4).map(function(a){return '<div class="item agl"><b class="prazo">'+rot(a.dia)+'</b><span>'+e(a.titulo)+' · '+e(a.hora)+'</span>'+(pode&&a.duracao!==null?'<button class="btn sm" data-a="remarcar" data-id="'+a.id+'">Mudar horário</button>':'<span></span>')+'</div>'}).join('')+'</div>':'');
  var F=LEADS?funil():null;
  var fo=cCon('Formulário do site','Inscrições do programa de ligações',F&&[['Visitas em 90 dias',num(F.v)],['Inscrições',num(F.e)],['Conversão',F.c]],LHORA,false,'',
   LCHAVE?'':'<p class="muted" style="margin:0">A leitura precisa da chave da equipe neste navegador.'+(S.perfil==='caio'?' <button class="lnk" data-a="chaveleads">Conectar</button>':'')+'</p>');
@@ -855,7 +875,7 @@ function fichaContato(n){var c=S.contatos.filter(function(x){return x.nome===n})
   '<dl class="dl"><dt>Organização ou cidade</dt><dd>'+e(c.org)+'</dd><dt>Origem</dt><dd>'+e(c.origem)+'</dd><dt>Registros ligados</dt><dd>'+(ops.length+ins.length)+'</dd></dl>'+
   '<div><h3 style="margin-bottom:8px">Eventos</h3><div class="stack">'+(ops.length?ops.map(function(o){return '<div class="item clickable" data-a="op" data-id="'+o.id+'"><div class="row between"><b>'+e(o.titulo)+'</b>'+pillEt(o.etapa)+'</div><div class="muted">'+o.id+' · '+dt(o.data)+' · '+brl(o.valor)+'</div></div>'}).join(''):'<p class="muted" style="margin:0">Nenhum evento ligado.</p>')+'</div></div>'+
   '<div><h3 style="margin-bottom:8px">Programa de ligações</h3><div class="stack">'+(ins.length?ins.map(function(x){return '<div class="item clickable" data-a="insc" data-id="'+x.id+'"><div class="row between"><b>'+e(x.tema)+'</b><span class="pill">'+LIG[x.etapa]+'</span></div><div class="muted">'+x.id+' · autorização '+(x.aut==='recebida'?'recebida':'pendente')+'</div></div>'}).join(''):'<p class="muted" style="margin:0">Nenhuma inscrição ligada.</p>')+'</div></div>'+
-  (ag.length?'<div><h3 style="margin-bottom:8px">Na agenda</h3><div class="stack">'+ag.map(function(a){return '<div class="muted">'+DIAS[a.dia]+', '+a.hora+' · '+e(a.titulo)+'</div>'}).join('')+'</div></div>':'')+
+  (ag.length?'<div><h3 style="margin-bottom:8px">Na agenda</h3><div class="stack">'+ag.map(function(a){return '<div class="muted">'+rot(a.dia)+', '+a.hora+' · '+e(a.titulo)+'</div>'}).join('')+'</div></div>':'')+
  '</div>')}
 function fichaInsc(id){var i=by(S.insc,id);if(!i)return;var pode=S.perfil==='caio';var bloqueia=i.etapa===2&&i.aut!=='recebida';
  openDrawer('<header><div><span class="pill">'+i.id+'</span><h2 style="margin-top:8px">'+e(i.nome)+'</h2></div><button class="btn sm" data-a="close">Fechar</button></header><div class="body">'+
@@ -868,7 +888,7 @@ function fichaInsc(id){var i=by(S.insc,id);if(!i)return;var pode=S.perfil==='cai
 function modal(html){$('modalbox').innerHTML=html;$('modal').classList.add('open');$('shade').classList.add('open')}
 function formOp(){modal('<h2>Registrar convite</h2><form id="f-op" class="form"><div class="full"><label for="fo-t">Título</label><input type="text" id="fo-t" required placeholder="Ex.: Palestra no evento X"></div><div><label for="fo-tipo">Tipo</label><select id="fo-tipo"><option>Palestra</option><option>Parceria</option><option>Imprensa</option><option>Mentoria</option></select></div><div><label for="fo-fm">Formato do encontro</label><select id="fo-fm">'+FORMATOS.map(function(x){return '<option>'+x+'</option>'}).join('')+'</select></div><div><label for="fo-or">Origem</label><select id="fo-or"><option>E-mail</option><option>Direct do Instagram</option><option>Formulário do site</option><option>WhatsApp</option><option>LinkedIn</option></select></div><div><label for="fo-org">Organizador</label><input type="text" id="fo-org" required></div><div><label for="fo-ct">Contato</label><input type="text" id="fo-ct"></div><div><label for="fo-data">Data do evento</label><input type="date" id="fo-data"></div><div><label for="fo-val">Orçamento em reais</label><input type="number" id="fo-val" min="0" step="500"></div><div class="full"><label for="fo-tema">Tema</label><input type="text" id="fo-tema"></div><div class="full"><label for="fo-pub">Público</label><input type="text" id="fo-pub"></div><div class="full row" style="justify-content:flex-end"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn pri" type="submit">Registrar convite</button></div></form>')}
 function formInsc(){modal('<h2>Registrar inscrição</h2><form id="f-in" class="form"><div><label for="fi-n">Nome</label><input type="text" id="fi-n" required></div><div><label for="fi-c">Cidade</label><input type="text" id="fi-c"></div><div class="full"><label for="fi-t">Tema da ligação</label><input type="text" id="fi-t" required></div><div class="full"><label for="fi-o">Origem</label><select id="fi-o"><option>ManyChat · comentário LIGAÇÃO</option><option>Formulário do site</option><option>Direct do Instagram</option></select></div><div class="full row" style="justify-content:flex-end"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn pri" type="submit">Registrar inscrição</button></div></form>')}
-function formProd(){modal('<h2>Criar produção</h2><p class="muted" style="margin-top:0">O Hub abre a ficha e cria as cinco pastas no Drive, de 01_Briefing a 05_Publicados.</p><form id="f-pr" class="form"><div class="full"><label for="fp-n">Nome do projeto</label><input type="text" id="fp-n" required placeholder="Ex.: Ligacoes-Ep42"></div><div><label for="fp-d">Data da captação</label><input type="date" id="fp-d" value="2026-12-17" required></div><div><label for="fp-f">Frente</label><select id="fp-f"><option>Programa de ligações</option><option>YouTube</option><option>Instagram</option><option>Institucional</option></select></div><div class="full row" style="justify-content:flex-end"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn pri" type="submit">Criar produção e pastas</button></div></form>')}
+function formProd(){modal('<h2>Criar produção</h2><p class="muted" style="margin-top:0">O Hub abre a ficha e cria as cinco pastas no Drive, de 01_Briefing a 05_Publicados.</p><form id="f-pr" class="form"><div class="full"><label for="fp-n">Nome do projeto</label><input type="text" id="fp-n" required placeholder="Ex.: Ligacoes-Ep42"></div><div><label for="fp-d">Data da captação</label><input type="date" id="fp-d" value="'+HOJED+'" required></div><div><label for="fp-f">Frente</label><select id="fp-f"><option>Programa de ligações</option><option>YouTube</option><option>Instagram</option><option>Institucional</option></select></div><div class="full row" style="justify-content:flex-end"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn pri" type="submit">Criar produção e pastas</button></div></form>')}
 function formBruto(){if(!GAG||FALHA.google){toast('Conecte o Google antes de enviar vídeos: o bruto vai para o Drive.');return}
  modal('<h2>Enviar vídeo bruto</h2><p class="muted" style="margin-top:0">O vídeo vai para 02_Brutos da produção. A Opus Clip faz os cortes e eles entram na fila de aprovação.</p><form id="f-br" class="form"><div class="full"><label for="fb-p">Produção</label><select id="fb-p">'+S.prods.map(function(x){return '<option value="'+x.id+'" '+(x.id===prodSel?'selected':'')+'>'+e(x.nome)+'</option>'}).join('')+'</select></div><div class="full"><label for="fb-a">Vídeo</label><input type="file" id="fb-a" accept="video/*" required></div><div class="full row" style="justify-content:flex-end"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn pri" type="submit">Enviar para a Opus</button></div></form>')}
 function formImport(){modal('<h2>Importar da Opus</h2><p class="muted" style="margin-top:0">Para vídeos enviados direto na Opus. Os cortes prontos são copiados para 03_Edicao e entram na fila de aprovação.</p><form id="f-imp" class="form"><div class="full"><label for="fm-l">Link do projeto na Opus</label><input type="text" id="fm-l" required placeholder="https://clip.opus.pro/clip/..."></div><div class="full"><label for="fm-p">Produção</label><select id="fm-p">'+S.prods.map(function(x){return '<option value="'+x.id+'" '+(x.id===prodSel?'selected':'')+'>'+e(x.nome)+'</option>'}).join('')+'</select></div><div class="full row" style="justify-content:flex-end"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn pri" type="submit">Importar cortes</button></div></form>')}
@@ -881,7 +901,7 @@ var A={
  sair:function(){localStorage.removeItem(KEY+'-login');location.hash='';location.reload()},
  menu:function(){$('side').classList.toggle('open');$('shade').classList.toggle('open',$('side').classList.contains('open'))},
  close:closeAll,
- reset:function(){S=seed();S.perfil=eu;sem=0;fEtq='';fLig='';fOp='Todos';tabAdm='Todos';save();closeAll();location.hash='#visao';route();toast('Demonstração restaurada ao estado inicial.')},
+ reset:function(){S=alinhar(seed());S.perfil=eu;sem=0;fEtq='';fLig='';fOp='Todos';tabAdm='Todos';save();closeAll();location.hash='#visao';route();toast('Demonstração restaurada ao estado inicial.')},
  demobar:function(){var m=$('demobar').classList.toggle('min');$('db-t').textContent=m?'Mostrar':'Recolher';localStorage.setItem(KEY+'-db',m?'1':'0')},
  desfazer:function(){var f=UNDO;UNDO=null;if(f)f()},
  preset:function(d){var t=$('fx-t');if(!t)return;t.value=t.value.trim()?t.value.trim()+'; '+d.v.toLowerCase():d.v;t.focus()},
@@ -972,18 +992,18 @@ var LANC={WhatsApp:['wa.main','wa.alc','wa.enc','wa.pub'],LinkedIn:['li.main','l
 function lancs(){return S.lanc||(S.lanc=[{canal:'WhatsApp',sem:semana(10),q:'Caio',t:'Seg 07, 09:15',v:{'wa.main':18090,'wa.alc':9840,'wa.enc':412,'wa.pub':6}},{canal:'LinkedIn',sem:semana(10),q:'Caio',t:'Seg 07, 09:22',v:{'li.main':74210,'li.k0':241000,'li.k1':3980}}])}
 function evoSync(){lancs().forEach(function(l){if(l.sem!==semana(11))return;Object.keys(l.v).forEach(function(k){if(EVO[k]){EVO[k].w[NW-1]=l.v[k];EVO[k].cur=l.v[k]}});if(l.canal==='LinkedIn'&&l.v['li.main'])MET.LinkedIn.s[11]=l.v['li.main']})}
 
-function wkD(i){return new Date(Date.UTC(2026,11,14-(NW-1-i)*7))}
+function wkD(i){return new Date(SEG0-(NW-1-i)*7*864e5)}
 function bKey(i,g){var d=wkD(i),y=d.getUTCFullYear(),m=d.getUTCMonth();return g==='sem'?'s'+i:g==='mes'?y+'-'+m:y+'T'+Math.floor(m/3)}
 function bRot(i,g){var d=wkD(i),y=String(d.getUTCFullYear()).slice(2),m=d.getUTCMonth();return g==='sem'?String(d.getUTCDate()).padStart(2,'0')+'/'+String(m+1).padStart(2,'0')+'/'+y:g==='mes'?MESN[m]+'/'+y:(Math.floor(m/3)+1)+'º tri/'+y}
 function agg(s,a,b){if(a<0)return null;var v=s.w.slice(a,b+1);if(!v.length)return null;if(s.t==='estoque')return v[v.length-1];var t=v.reduce(function(x,y){return x+y},0);return s.t==='fluxo'?t:t/v.length}
-var EV={k:'ig.main',canal:'Instagram',j:'3m',c:'ant',g:'auto',de:'2026-0',ate:'2026-11'},JAN=[['4s','4 semanas'],['3m','3 meses'],['6m','6 meses'],['12m','12 meses'],['ano','Ano de 2026'],['livre','Escolher meses']];
+var EV={k:'ig.main',canal:'Instagram',j:'3m',c:'ant',g:'auto',de:ANO+'-0',ate:ANO+'-'+_h.getMonth()},JAN=[['4s','4 semanas'],['3m','3 meses'],['6m','6 meses'],['12m','12 meses'],['ano','Ano de '+ANO],['livre','Escolher meses']];
 function evoLe(){try{var p=JSON.parse(localStorage.getItem(KEY+'-evo-'+eu)||'null');if(p)['j','c','g','de','ate'].forEach(function(x){if(p[x])EV[x]=p[x]})}catch(x){}}
 function evoGrava(){try{localStorage.setItem(KEY+'-evo-'+eu,JSON.stringify({j:EV.j,c:EV.c,g:EV.g,de:EV.de,ate:EV.ate}))}catch(x){}}
 function meses(){var o=[],v={};for(var i=0;i<NW;i++){var k=bKey(i,'mes');if(!v[k]){v[k]=1;o.push([k,bRot(i,'mes')])}}return o}
 // janela escolhida -> semanas [a,b]; n = deslocamento da comparação
 function janela(){var b=NW-1,a,j=EV.j;
  if(j==='livre'){a=-1;b=-1;for(var i=0;i<NW;i++){var k=bKey(i,'mes');if(k===EV.de&&a<0)a=i;if(k===EV.ate)b=i}if(a<0||b<a){a=NW-13;b=NW-1}}
- else if(j==='ano'){a=0;while(wkD(a).getUTCFullYear()<2026)a++}
+ else if(j==='ano'){a=0;while(wkD(a).getUTCFullYear()<ANO)a++}
  else a=b-({'4s':4,'3m':13,'6m':26,'12m':52}[j]||13)+1;
  var len=b-a+1,n=EV.c==='ano'?52:len,g=EV.g==='auto'?(len<=13?'sem':len<=60?'mes':'tri'):EV.g;return {a:a,b:b,len:len,n:n,g:g,ok:a-n>=0}}
 function grupos(s,J){var o=[],c=null;for(var i=J.a;i<=J.b;i++){var k=bKey(i,J.g);if(!c||c.k!==k){c={k:k,rot:bRot(i,J.g),a:i,b:i};o.push(c)}else c.b=i}
@@ -1060,7 +1080,7 @@ function relTexto(){var I=ind(),t='Relatório da semana de '+semana(11)+'\n\nDEC
  '\n\nNÚMEROS (semana | 4 semanas | 12 meses)\n'+relLinhas().map(function(l){return '- '+l.s.canal+', '+l.s.nome.toLowerCase()+': '+fmt(l.s,l.agora)+' | '+pv(l.s,l.sem[0],l.sem[1])+' | '+pv(l.s,l.mes[0],l.mes[1])+' | '+pv(l.s,l.ano[0],l.ano[1])}).join('\n')+
  '\n\nALERTAS\n'+(alertas().map(function(a){return '- '+a.txt}).join('\n')||'- Nenhum indicador fora do normal.')+
  '\n\nOPERAÇÃO\n- Eventos: '+pl(I.qualif.length,'convite em qualificação','convites em qualificação')+', '+total(I.negoc)+' em negociação, '+total(I.aprov)+' aprovados.\n- Programa de ligações: '+pl(I.autP.length,'autorização pendente','autorizações pendentes')+'.\n- Produção: '+pl(I.fila.length,'corte aguardando aprovação','cortes aguardando aprovação')+', '+pl(I.falhas.length,'falha de postagem','falhas de postagem')+'.\n- Administrativo: '+pl(I.atras.length,'pagamento em atraso','pagamentos em atraso')+'.'+
- '\n\nAGENDA ATÉ DOMINGO\n'+(S.agenda.filter(function(a){return a.dia>=HOJE}).sort(porHora).map(function(a){return '- '+(a.dia===HOJE?'Hoje':DIAS[a.dia])+', '+a.hora+': '+a.titulo}).join('\n')||'- Sem compromissos.');return t}
+ '\n\nAGENDA ATÉ DOMINGO\n'+(S.agenda.filter(function(a){return a.dia>=HOJE&&a.dia<=6}).sort(porHora).map(function(a){return '- '+(a.dia===HOJE?'Hoje':rot(a.dia))+', '+a.hora+': '+a.titulo}).join('\n')||'- Sem compromissos.');return t}
 R.relatorio=function(){var I=ind(),L=relLinhas(),al=alertas(),cfg=S.rel||(S.rel={dia:'Segunda',hora:'08:00',canal:'E-mail e WhatsApp'}),pode=S.perfil==='caio';
  var h=head('Relatório da semana','Semana de '+semana(11)+'. O Hub monta este relatório sozinho, a partir do que já está registrado.','<button class="btn sm" data-a="copiar" data-t="rel-txt">Copiar em texto</button>');
  h+='<div class="card" style="margin-bottom:16px"><div class="cardhead"><h2>Envio automático</h2><span class="selo" title="Nesta demonstração o envio não acontece. Na versão final, o Hub envia no dia e na hora escolhidos.">na versão final o Hub envia sozinho</span></div><div class="row"><span>Enviar ao Rafael e ao Caio toda</span>'+
@@ -1089,7 +1109,7 @@ document.addEventListener('change',function(ev){var t=ev.target,k=t.getAttribute
  var r=t.getAttribute&&t.getAttribute('data-rel');if(r&&S.perfil==='caio'){(S.rel||(S.rel={}))[r]=t.value;save();toast('Envio do relatório: '+S.rel.dia+', às '+S.rel.hora+', por '+S.rel.canal.toLowerCase()+'.')}});
 document.addEventListener('submit',function(ev){var f=ev.target;if(f.id!=='f-lanc')return;ev.preventDefault();var c=f.dataset.canal,v={},d=new Date();
  [].forEach.call(f.querySelectorAll('input[data-k]'),function(i){v[i.dataset.k]=+i.value});
- var l=lancs().filter(function(x){return !(x.canal===c&&x.sem===semana(11))});l.push({canal:c,sem:semana(11),q:PERFIS[S.perfil],t:'Ter 15, '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),v:v});S.lanc=l;
+ var l=lancs().filter(function(x){return !(x.canal===c&&x.sem===semana(11))});l.push({canal:c,sem:semana(11),q:PERFIS[S.perfil],t:DIAS[HOJE]+', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),v:v});S.lanc=l;
  evoSync();save();closeAll();render();toast('Lançamento de '+c+' salvo. A evolução e os alertas já consideram os números novos.')});
 
 document.addEventListener('click',function(ev){var t=ev.target.closest('[data-a]');if(!t)return;var a=t.getAttribute('data-a');if(t.tagName==='INPUT')return;if(A[a]){if(t.tagName==='A')return;A[a](t.dataset)}});
@@ -1108,21 +1128,21 @@ document.addEventListener('submit',function(ev){ev.preventDefault();var f=ev.tar
  if(f.id==='f-login'){var p=LOGINS[$('fl-u').value.trim().toLowerCase().replace(/\s+/g,'')];$('fl-erro').hidden=!!p;if(p){eu=p;localStorage.setItem(KEY+'-login',p);entrar()}return}
  if(f.id==='f-dec'){var od=by(S.ops,f.dataset.id),v=f.dataset.v,tx=(($('fx-t')||{}).value||'').trim();if(!od||od.etapa!==2||S.perfil!=='rafael')return;
   var antes=JSON.stringify(od),oid=od.id,tk=S.tarefas.filter(function(x){return x.quem==='rafael'&&!x.ok&&x.txt.indexOf(od.org)>=0})[0];
-  if(v==='aceitar'){od.etapa=3;od.dec={v:'Aceito',prox:'A equipe retoma o contato e envia a proposta.'};log(od,'Aprovado. A equipe retoma o contato com a proposta.')}
-  else if(v==='recusar'){od.etapa=6;od.motivo=tx;od.dec={v:'Recusado',prox:'A equipe agradece e encerra o convite. Motivo: '+tx+'.'};log(od,'Recusado. Motivo: '+tx+'.')}
-  else{od.etapa=1;od.pedido=tx;od.faltam.push('Resposta ao pedido do Rafael');od.dec={v:'Pediu informações',prox:'A equipe busca: '+tx+'. O convite volta para você com a resposta.'};log(od,'Pediu mais informações: '+tx+'.')}
+  if(v==='aceitar'){od.etapa=3;od.dec={em:Date.now(),v:'Aceito',prox:'A equipe retoma o contato e envia a proposta.'};log(od,'Aprovado. A equipe retoma o contato com a proposta.')}
+  else if(v==='recusar'){od.etapa=6;od.motivo=tx;od.dec={em:Date.now(),v:'Recusado',prox:'A equipe agradece e encerra o convite. Motivo: '+tx+'.'};log(od,'Recusado. Motivo: '+tx+'.')}
+  else{od.etapa=1;od.pedido=tx;od.faltam.push('Resposta ao pedido do Rafael');od.dec={em:Date.now(),v:'Pediu informações',prox:'A equipe busca: '+tx+'. O convite volta para você com a resposta.'};log(od,'Pediu mais informações: '+tx+'.')}
   if(tk)tk.ok=true;
   // desfazer devolve o convite exatamente como estava, mesmo que o estado tenha sido recarregado
   UNDO=function(){var ix=S.ops.findIndex(function(x){return x.id===oid});if(ix>=0)S.ops[ix]=JSON.parse(antes);var t2=tk&&by(S.tarefas,tk.id);if(t2)t2.ok=false;save();closeAll();render();toast('Decisão desfeita. O convite voltou para a sua decisão.')};
   save();closeAll();render();toast(v==='aceitar'?'Aceito. A equipe foi avisada.':v==='recusar'?'Recusado. A equipe foi avisada.':'Pedido enviado à coordenação.',true);return}
  if(f.id==='f-falta'){var of=by(S.ops,f.dataset.id),fi=+f.dataset.i,vz=$('fz-v').value.trim();if(!of||!of.faltam[fi]||!vz)return;var nf=of.faltam.splice(fi,1)[0];if(nf==='Tema')of.tema=vz;if(nf==='Orçamento confirmado'&&+vz.replace(/\D/g,''))of.valor=+vz.replace(/\D/g,'');log(of,nf+': '+vz+'.');save();closeAll();render();fichaOp(of.id);toast('Dado registrado na ficha.');return}
  if(f.id==='f-op'){var falt=[];if(!$('fo-data').value)falt.push('Data do evento');if(!$('fo-tema').value)falt.push('Tema');if(!$('fo-val').value)falt.push('Orçamento confirmado');
-  var o={id:nextId(S.ops,'OP',3),titulo:$('fo-t').value,tipo:$('fo-tipo').value,formato:$('fo-fm').value,org:$('fo-org').value,contato:$('fo-ct').value||'A confirmar',origem:$('fo-or').value,data:$('fo-data').value,tema:$('fo-tema').value||'A decidir',publico:$('fo-pub').value,valor:+$('fo-val').value||0,etapa:0,prazo:'2026-12-18',faltam:falt,hist:[]};log(o,'Convite registrado. Origem: '+o.origem+'.');S.ops.push(o);
+  var o={id:nextId(S.ops,'OP',3),titulo:$('fo-t').value,tipo:$('fo-tipo').value,formato:$('fo-fm').value,org:$('fo-org').value,contato:$('fo-ct').value||'A confirmar',origem:$('fo-or').value,data:$('fo-data').value,tema:$('fo-tema').value||'A decidir',publico:$('fo-pub').value,valor:+$('fo-val').value||0,etapa:0,prazo:iso(Date.parse(HOJED)+3*864e5),faltam:falt,hist:[]};log(o,'Convite registrado. Origem: '+o.origem+'.');S.ops.push(o);
   if(o.contato!=='A confirmar')S.contatos.push({nome:o.contato,org:o.org,tipo:'Contato de '+o.tipo.toLowerCase(),origem:o.origem});save();closeAll();render();toast('Convite '+o.id+' registrado em Recebido.')}
  if(f.id==='f-tf'){var t=f.dataset.id?by(S.tarefas,f.dataset.id):{id:'T'+(S.tarefas.reduce(function(m,x){return Math.max(m,+x.id.slice(1)||0)},0)+1),ok:false};if(!f.dataset.id)S.tarefas.push(t);
   t.txt=$('ft-t').value.trim();t.quem=$('ft-q').value;t.prazo=$('ft-p').value;save();closeAll();render();toast(f.dataset.id?'Tarefa atualizada.':'Tarefa criada para '+PERFIS[t.quem]+'.')}
  if(f.id==='f-adm'){var tp=$('fd-tipo').value,vc=$('fd-venc').value,a={id:nextId(S.adm,'AD',2),tipo:tp,desc:$('fd-d').value.trim(),forn:$('fd-f').value.trim(),valor:+$('fd-v').value,venc:vc,
-  st:tp==='Contrato'?'Em revisão':vc<'2026-12-15'?'Em atraso':'A pagar'};S.adm.push(a);save();closeAll();render();toast(a.tipo+' '+a.id+' registrado.')}
+  st:tp==='Contrato'?'Em revisão':vc<HOJED?'Em atraso':'A pagar'};S.adm.push(a);save();closeAll();render();toast(a.tipo+' '+a.id+' registrado.')}
  if(f.id==='f-in'){var i={id:nextId(S.insc,'LG',3),nome:$('fi-n').value,cidade:$('fi-c').value||'—',origem:$('fi-o').value,tema:$('fi-t').value,etapa:0,aut:'pendente',horario:'',episodio:'',corte:''};S.insc.unshift(i);save();closeAll();render();toast('Inscrição '+i.id+' registrada.')}
  if(f.id==='f-chave'){LCHAVE=$('fk-c').value;localStorage.setItem(KEY+'-leads',LCHAVE);closeAll();render();puxarLeads();return}
  if(f.id==='f-imp'){var mp=($('fm-l').value.match(/(?:clip\/|^)([\w-]{6,})\/?(?:[?#]|$)/)||[])[1];if(!mp){toast('Cole o link do projeto, como clip.opus.pro/clip/P123…');return}
@@ -1135,10 +1155,10 @@ document.addEventListener('submit',function(ev){ev.preventDefault();var f=ev.tar
  if(f.id==='f-pr'){var p={id:nextId(S.prods,'PR',2),nome:$('fp-d').value+'_'+$('fp-n').value.trim().replace(/\s+/g,'-'),frente:$('fp-f').value};S.prods.unshift(p);prodSel=p.id;save();closeAll();render();
   if(!GAG||FALHA.google){toast('Produção criada com as cinco pastas no acervo.');return}
   toast('Criando as pastas no Google Drive.');gpost({acao:'pastas',nome:p.nome}).then(function(d){p.drive=d.link;save();render();toast('Produção criada com as cinco pastas no Google Drive.')}).catch(function(er){console.error(er);toast('Produção registrada, mas o Drive não criou as pastas. Avise a equipe técnica.')})}
- if(f.id==='f-ag'&&f.dataset.id.indexOf('G-')===0){var g=by(GAG||[],f.dataset.id);if(!g)return;var nd=+$('fa-d').value,nh=$('fa-h').value,de0=DIAS[g.dia]+', '+g.hora;
-  gpost({acao:'remarcar',id:g.gid,data:new Date(Date.UTC(2026,11,14+nd)).toISOString().slice(0,10),hora:nh,duracao:g.duracao}).then(function(){g.dia=nd;g.hora=nh;S.avisos.unshift({t:agora(),x:g.titulo+': de '+de0+' para '+DIAS[nd]+', '+nh+' no Google Agenda.'+(g.avisar.length?' Avisar: '+g.avisar.join(', ')+'.':'')});save();closeAll();render();toast('Horário mudado no Google Agenda.')})
+ if(f.id==='f-ag'&&f.dataset.id.indexOf('G-')===0){var g=by(GAG||[],f.dataset.id);if(!g)return;var nd=+$('fa-d').value,nh=$('fa-h').value,de0=rot(g.dia)+', '+g.hora;
+  gpost({acao:'remarcar',id:g.gid,data:iso(SEG0+nd*864e5),hora:nh,duracao:g.duracao}).then(function(){g.dia=nd;g.hora=nh;S.avisos.unshift({t:agora(),x:g.titulo+': de '+de0+' para '+rot(nd)+', '+nh+' no Google Agenda.'+(g.avisar.length?' Avisar: '+g.avisar.join(', ')+'.':'')});save();closeAll();render();toast('Horário mudado no Google Agenda.')})
   .catch(function(er){console.error(er);toast('O Google Agenda não aceitou a mudança. Tente de novo.')});return}
- if(f.id==='f-ag'){var a=by(S.agenda,f.dataset.id);if(a){var de=DIAS[a.dia]+', '+a.hora;a.dia=+$('fa-d').value;a.hora=$('fa-h').value;S.avisos.unshift({t:agora(),x:a.titulo+': de '+de+' para '+DIAS[a.dia]+', '+a.hora+'. Avisar: '+a.avisar.join(', ')+'.'});save();closeAll();render();toast('Horário atualizado. '+pl(a.avisar.length,'pessoa','pessoas')+' na lista de aviso.')}}
+ if(f.id==='f-ag'){var a=by(S.agenda,f.dataset.id);if(a){var de=rot(a.dia)+', '+a.hora;a.dia=+$('fa-d').value;a.hora=$('fa-h').value;S.avisos.unshift({t:agora(),x:a.titulo+': de '+de+' para '+rot(a.dia)+', '+a.hora+'. Avisar: '+a.avisar.join(', ')+'.'});save();closeAll();render();toast('Horário atualizado. '+pl(a.avisar.length,'pessoa','pessoas')+' na lista de aviso.')}}
 });
 /* arrastar e soltar no Kanban */
 var drag=null;
@@ -1152,7 +1172,7 @@ document.addEventListener('drop',function(ev){var c=ev.target.closest&&ev.target
  o.etapa=n;if(n===2){delete o.dec;delete o.pedido}log(o,'Movido para '+ETAPAS[n]+'.');save();render();toast(o.id+' movido para '+ETAPAS[n]+'.')});
 
 window.addEventListener('hashchange',function(){busca='';route()});
-setInterval(conferir,15000);setInterval(puxarOpus,60000);setInterval(puxarLeads,60000);window.addEventListener('focus',conferir);
+setInterval(conferir,15000);setInterval(function(){if(new Date().getDate()!==_h.getDate())location.reload()},60000);setInterval(puxarOpus,60000);setInterval(puxarLeads,60000);window.addEventListener('focus',conferir);
 var qe=(new URLSearchParams(location.search).get('entrar')||'').toLowerCase();if(LOGINS[qe+'login']){eu=LOGINS[qe+'login'];localStorage.setItem(KEY+'-login',eu);history.replaceState(null,'',location.pathname+location.hash)}
 var dbp=localStorage.getItem(KEY+'-db');if(dbp==='1'||(dbp===null&&innerWidth<760)){$('demobar').classList.add('min');$('db-t').textContent='Mostrar'}
 if(eu&&LOGINS[eu+'login'])entrar();else{eu=null;$('login').classList.add('open');$('fl-u').focus()}
