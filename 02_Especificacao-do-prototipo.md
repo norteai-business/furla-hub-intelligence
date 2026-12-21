@@ -165,3 +165,9 @@ Os três recursos leem o estado que já existe: nenhum campo novo em `S`, nenhum
 - **Cartões dos módulos no Início**: função `modCards()`. Um cartão com foto por módulo liberado para o perfil, com legenda, nome e o número que importa para aquela pessoa; o clique abre o módulo. A foto de cada cartão é `prototipo/img/<chave do módulo>.jpg`. As fotos dos módulos são genéricas, do Unsplash, e devem ser trocadas por fotos do Rafael quando houver.
 - **Títulos**: os títulos de página e do modo reunião usam Oswald em caixa alta (token `--cond`). Textos, números e cartões de dados continuam em Poppins.
 - Com os cartões, o Início do Rafael deixou de caber em uma tela de 1440×900: decisões, hoje e amanhã e cartões aparecem sem rolar; indicadores e o restante ficam logo abaixo.
+
+## Dados reais do YouTube e do Google Agenda (21/12/2026)
+
+- **YouTube**: com o canal autorizado pelo dono (link da função `google-auth` com `YT_CONNECT_KEY`), a função `youtube` lê o YouTube Analytics: dia a dia dos últimos 2 anos (visualizações, minutos assistidos, inscritos ganhos e perdidos) e os vídeos mais vistos em 28 dias. No Hub, `aplicarYT()` troca as séries de demonstração do canal pelas reais no Início, em Resultados, na evolução, nos alertas e no modo reunião, com o selo "dado real". As semanas do canal são os 7 dias que terminam no último dia com dados (o Analytics atrasa uns 2 dias). Os inscritos de cada semana são calculados para trás a partir do total público. Sem a autorização, continua a demonstração e Conexões mostra o motivo.
+- **Google Agenda**: com a conta conectada, Início, Agenda, relatório e modo reunião mostram os eventos reais das próximas duas semanas no lugar da agenda de demonstração (`agL()`); para o Rafael, todos os eventos da agenda conectada contam como dele. Se a leitura falhar, volta a agenda de demonstração.
+- Os demais canais e módulos continuam com dados de demonstração.

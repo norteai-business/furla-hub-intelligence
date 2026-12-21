@@ -453,8 +453,8 @@ function total(v){return 'R$ '+Number(v).toLocaleString('pt-BR')}
 var tt,UNDO=null;
 function toast(m,undo){var t=$('toast');if(!undo)UNDO=null;t.innerHTML=e(m)+(undo?'<button class="btn sm" data-a="desfazer">Desfazer</button>':'');t.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('show');if(undo)UNDO=null},undo?7000:2800)}
 // um selo só para todo dado das telas; a conta de teste aparece apenas em Conexões
-function src(fonte,quando){return '<div style="margin-top:10px"><span class="selo" title="Fonte: '+e(fonte)+(quando?' · atualizado '+e(quando):'')+'">dado de demonstração</span></div>'}
-function seloLive(conta,quando){return '<span class="selo live" title="Leitura ao vivo de '+e(conta)+(quando?' · '+e(quando):'')+'">conta de teste da equipe</span>'}
+function src(fonte,quando){var r=/YouTube Analytics|leitura real/.test(fonte||'');return '<div style="margin-top:10px"><span class="selo'+(r?' live':'')+'" title="Fonte: '+e(fonte)+(quando?' · atualizado '+e(quando):'')+'">'+(r?'dado real':'dado de demonstração')+'</span></div>'}
+function seloLive(conta,quando,real){return '<span class="selo live" title="Leitura ao vivo de '+e(conta)+(quando?' · '+e(quando):'')+'">'+(real?'conta real':'conta de teste da equipe')+'</span>'}
 function num(n){return n==null?'—':Number(n).toLocaleString('pt-BR')}
 function fk(n){return n>=10000?(n/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':num(Math.round(n))}
 function rs(v){return v==null?'—':'R$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
@@ -473,10 +473,14 @@ function integra(nome,ok){var k=nome.split('?')[0],ls=KEY+'-con-'+k;
  .catch(function(er){console.error(k,er);FALHA[k]=true;try{var l=JSON.parse(localStorage.getItem(ls)||'null');if(l)ok(l)}catch(x){}})
  .then(function(){if(S&&cur==='conexoes')render()})}
 function puxarIG(){integra('instagram',function(d){IG=d;IG.hora=hora(d.atualizado)})}
-function puxarYT(){integra('youtube',function(d){YT=d;YT.hora=hora(d.atualizado)})}
-function puxarGoogle(){integra('google?acao=agenda&de='+iso(SEG0)+'&ate='+iso(SEG0+7*864e5),function(d){GHORA=hora(d.atualizado);
- GAG=d.eventos.map(function(x){return {id:'G-'+x.id,gid:x.id,g:true,dia:Math.round((Date.parse(x.data)-SEG0)/864e5),hora:x.hora||'Dia todo',duracao:x.duracao,titulo:x.titulo,tipo:'Google Agenda',avisar:x.convidados,atualizado:d.atualizado}}).filter(function(x){return x.dia>=0&&x.dia<7})})}
+function puxarYT(){integra('youtube',function(d){YT=d;YT.hora=hora(d.atualizado);if(aplicarYT(d)&&S)render()})}
+function puxarGoogle(){integra('google?acao=agenda&de='+iso(SEG0)+'&ate='+iso(SEG0+14*864e5),function(d){GHORA=hora(d.atualizado);
+ GAG=d.eventos.map(function(x){return {id:'G-'+x.id,gid:x.id,g:true,dia:Math.round((Date.parse(x.data)-SEG0)/864e5),hora:x.hora||'Dia todo',duracao:x.duracao,titulo:x.titulo,tipo:'Google Agenda',avisar:x.convidados,atualizado:d.atualizado}}).filter(function(x){return x.dia>=0&&x.dia<14})});if(S&&!FALHA.google)render()}
 function ag(){return S.agenda.concat(GAG||[])}
+// com o Google Agenda conectado, as telas mostram a agenda real; sem ele (ou com falha), a de demonstração
+function agL(){return GAG&&!FALHA.google?GAG:S.agenda}
+// evento real é da agenda do próprio Rafael; o de demonstração vale quando ele está entre os avisados
+function doRaf(a){return a.g||a.avisar.indexOf('Rafael')>=0}
 function gpost(b){return fetch(SB.split('/rest/')[0]+'/functions/v1/google',{method:'POST',headers:{apikey:SBH.apikey,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(d){if(d.erro)throw new Error(d.erro);return d})}
 function gget(q){return fetch(SB.split('/rest/')[0]+'/functions/v1/google?'+q,{headers:{apikey:SBH.apikey}}).then(function(r){return r.json()}).then(function(d){if(d.erro)throw new Error(d.erro);return d})}
 /* Opus Clip: o bruto vai do navegador direto para 02_Brutos, a Opus edita e os cortes voltam para 03_Edicao e para a fila */
@@ -613,7 +617,7 @@ function reuniao(){if(RN==null)return;var I=ind(),n=RN,h='';
  if(n===3){var RL=relLinhas(),ra=alertas();h='<h1>Evolução</h1><div class="card"><div class="tablewrap"><table><thead><tr><th>Indicador</th><th class="num">Agora</th><th class="num">Contra a semana anterior</th><th class="num">Últimas 4 semanas</th><th class="num">Últimos 12 meses</th></tr></thead><tbody>'+RL.map(function(l){return '<tr><td><b>'+e(l.s.canal)+'</b> <span class="muted">'+e(l.s.nome)+'</span></td><td class="num">'+fmt(l.s,l.agora)+'</td><td class="num">'+dv(l.s,l.sem[0],l.sem[1])+'</td><td class="num">'+dv(l.s,l.mes[0],l.mes[1])+'</td><td class="num">'+dv(l.s,l.ano[0],l.ano[1])+'</td></tr>'}).join('')+'</tbody></table></div><p class="muted" style="margin:10px 0 0;font-size:13px">Últimas 4 semanas contra as 4 anteriores; últimos 12 meses contra os 12 anteriores.</p></div>'+(ra.length?'<div class="card"><h2 style="margin-bottom:10px">Fora do normal nesta semana</h2><div class="stack" style="gap:8px">'+ra.slice(0,4).map(function(a){return '<div><span class="dotk '+(a.bom?'ok':'crit')+'"></span>'+e(a.txt)+'</div>'}).join('')+'</div></div>':'')}
  if(n===4)h='<h1>Eventos e programa</h1><div class="card"><h2 style="margin-bottom:10px">Eventos por etapa</h2><div class="etapas">'+ETAPAS.map(function(x,i){var l=S.ops.filter(function(o){return o.etapa===i});return '<div class="item"><div class="muted">'+x+'</div><div class="big" style="font-size:28px">'+l.length+'</div><div class="muted">'+(soma(l)?total(soma(l)):'&nbsp;')+'</div></div>'}).join('')+'</div></div>'+
   '<div class="card"><h2 style="margin-bottom:10px">Programa de ligações</h2><div class="etapas">'+LIG.map(function(x,k){return '<div class="item"><div class="muted">'+x+'</div><div class="big" style="font-size:28px">'+S.insc.filter(function(i){return i.etapa>=k}).length+'</div></div>'}).join('')+'</div><p style="margin:12px 0 0">'+pl(I.autP.length,'autorização pendente','autorizações pendentes')+(I.autTrava.length?', '+I.autTrava.length+' trava a próxima gravação':'')+'.</p></div>';
- if(n===5)h='<h1>Próximos passos</h1><div class="grid g2"><div class="card"><h2 style="margin-bottom:10px">Agenda até domingo</h2><div class="stack" style="gap:8px">'+(S.agenda.filter(function(a){return a.dia>=HOJE&&a.dia<=6}).sort(porHora).map(function(a){return '<div><b class="prazo">'+(a.dia===HOJE?'Hoje':rot(a.dia))+', '+a.hora+'</b> · '+e(a.titulo)+'</div>'}).join('')||'<div class="muted">Sem compromissos até domingo.</div>')+'</div></div>'+
+ if(n===5)h='<h1>Próximos passos</h1><div class="grid g2"><div class="card"><h2 style="margin-bottom:10px">Agenda até domingo</h2><div class="stack" style="gap:8px">'+(agL().filter(function(a){return a.dia>=HOJE&&a.dia<=6}).sort(porHora).map(function(a){return '<div><b class="prazo">'+(a.dia===HOJE?'Hoje':rot(a.dia))+', '+a.hora+'</b> · '+e(a.titulo)+'</div>'}).join('')||'<div class="muted">Sem compromissos até domingo.</div>')+'</div></div>'+
   '<div class="card"><h2 style="margin-bottom:10px">Tarefas abertas por pessoa</h2><div class="stack">'+(Object.keys(PERFIS).map(function(k){var l=S.tarefas.filter(function(t){return t.quem===k&&!t.ok});if(!l.length)return '';return '<div><b>'+PERFIS[k]+'</b>'+l.map(function(t){var r=dRel(t.prazo),at=r!=null&&r<0;return '<div class="row between" style="margin-top:4px"><span>'+e(t.txt)+'</span><span class="prazo '+(at?'late':r===0?'hoje':'')+'">'+(at?'atrasada · ':'')+e(t.prazo)+'</span></div>'}).join('')+'</div>'}).join('')||'<div class="muted">Nenhuma tarefa aberta.</div>')+'</div></div></div>';
  $('reuniao').innerHTML='<div class="rtop"><span><b style="color:var(--text);font-weight:500">Rafael Furlanetti</b> · Reunião da semana</span><button class="btn sm" data-a="reuniaosair">Sair do modo reunião</button></div><div class="rbody"><div class="rin">'+h+'</div></div>'+
   '<div class="rnav"><button class="btn" data-a="reuniaoir" data-v="-1" '+(n===0?'disabled':'')+'>Anterior</button><span>'+(n+1)+' de '+RT.length+' · '+RT[n]+'</span><button class="btn pri" data-a="reuniaoir" data-v="1" '+(n===RT.length-1?'disabled':'')+'>Próxima</button></div>';
@@ -648,11 +652,11 @@ function cardDec(o){var raf=S.perfil==='rafael',k=o.prazo<HOJED?'late':o.prazo==
 function cardDecidido(o){return '<div class="item clickable" data-a="op" data-id="'+o.id+'" tabindex="0"><div class="row between"><b>'+e(o.titulo)+'</b><span class="pill '+(o.dec.v==='Recusado'?'crit':o.dec.v==='Aceito'?'ok':'warn')+'">'+o.dec.v+'</span></div><div class="muted" style="margin-top:4px">'+e(o.dec.prox)+(S.perfil==='caio'&&rascunho(o)?' Rascunho de resposta pronto na ficha.':'')+'</div></div>'}
 function indicadores(){var i=11+sem;return '<div class="grid g4">'+[['Instagram','Seguidores no Instagram'],['YouTube','Inscritos no YouTube'],['LinkedIn','Seguidores no LinkedIn'],['Site','Visitas ao site na semana']].map(function(k){var m=MET[k[0]];return kpi(k[1],num(m.s[i]),vari(m.s[i],m.s[i-1]),m.f,'',sem?'':PX[k[0]]+'.main')}).join('')+'</div>'}
 function semNav(){return '<div class="row" style="gap:6px"><button class="btn sm ghost" data-a="sem" data-v="-1" '+(sem<=-10?'disabled':'')+' aria-label="Semana anterior">‹</button><span class="muted">Semana de '+semana(11+sem)+(sem?' · fechada':'')+'</span><button class="btn sm ghost" data-a="sem" data-v="1" '+(sem>=0?'disabled':'')+' aria-label="Semana seguinte">›</button></div>'}
-function hojeAmanha(raf){var l=S.agenda.filter(function(a){return (a.dia===HOJE||a.dia===HOJE+1)&&(!raf||a.avisar.indexOf('Rafael')>=0)}).sort(porHora);
+function hojeAmanha(raf){var l=agL().filter(function(a){return (a.dia===HOJE||a.dia===HOJE+1)&&(!raf||doRaf(a))}).sort(porHora);
  return '<div class="card"><div class="cardhead"><h2>Hoje e amanhã</h2><a class="lnk" href="#agenda">Ver a semana</a></div>'+(l.length?'<div class="stack">'+l.map(function(a){return '<div class="agl"><b class="prazo">'+(a.dia===HOJE?'Hoje':'Amanhã')+', '+a.hora+'</b><span>'+e(a.titulo)+'</span><span class="pill '+(a.tipo==='Gravação'?'info':'')+'">'+a.tipo+'</span></div>'}).join('')+'</div>':'<p class="muted" style="margin:0">Sem compromissos hoje e amanhã.</p>')+'</div>'}
 
 // módulos como cartões com foto (img/<chave>.jpg); cada cartão leva ao módulo e mostra o número que importa para o perfil
-function modCards(I){var raf=S.perfil==='rafael',hoje=S.agenda.filter(function(a){return a.dia===HOJE&&(!raf||a.avisar.indexOf('Rafael')>=0)}).length,
+function modCards(I){var raf=S.perfil==='rafael',hoje=agL().filter(function(a){return a.dia===HOJE&&(!raf||doRaf(a))}).length,
  M={metricas:['Redes e site',num(MET.Instagram.s[11])+' no Instagram'],
   oportunidades:['Convites e parcerias',raf?pl(I.dec.length,'decisão pendente','decisões pendentes'):pl(I.qualif.length,'em qualificação','em qualificação')],
   ligacoes:['Inscrições e gravações',pl(I.autP.length,'autorização pendente','autorizações pendentes')],
@@ -665,7 +669,7 @@ function modCards(I){var raf=S.perfil==='rafael',hoje=S.agenda.filter(function(a
   return '<a class="mc" href="#'+v[0]+'"><i style="background-image:url(img/'+v[0]+'.jpg)"></i><span class="mc-k">'+m[0]+'</span><b>'+v[1]+'</b><span class="mc-n">'+m[1]+'</span></a>'}).join('')+'</nav>'}
 R.visao=function(){var I=ind(),p=S.perfil,raf=p==='rafael',dec=I.dec;
  if(sem<0)return '<div class="head"><div>'+semNav()+'<h1 style="margin-top:8px">Semana de '+semana(11+sem)+'</h1><p>Semana fechada. Os números comparam com a semana anterior a ela.</p></div><div class="row"><button class="btn" data-a="sem" data-v="0">Voltar para esta semana</button></div></div>'+indicadores();
- var hoje=S.agenda.filter(function(a){return a.dia===HOJE&&(!raf||a.avisar.indexOf('Rafael')>=0)}).sort(porHora);
+ var hoje=agL().filter(function(a){return a.dia===HOJE&&(!raf||doRaf(a))}).sort(porHora);
  var abre=DIAF[HOJE]+', '+dt(HOJED).slice(0,5)+'. '+(dec.length?pl(dec.length,'decisão aguarda você','decisões aguardam você')+(I.decHoje.length?', '+I.decHoje.length+' vence hoje':'')+'.':'Nenhuma decisão aguarda você.'),
   hj=hoje.length?'Hoje: '+hoje.map(function(a){return a.titulo.charAt(0).toLowerCase()+a.titulo.slice(1)+' às '+hh(a.hora)}).join(' e ')+'.':'Hoje: sem compromissos.';
  var D=dec.length?'<div class="card"><div class="cardhead"><h2>Decisão do Rafael</h2><span class="n warn">'+dec.length+'</span></div><div class="stack">'+dec.map(cardDec).join('')+'</div>':'<div class="card"><div class="cardhead" style="margin:0"><h2>Decisão do Rafael</h2><span class="muted">Nenhuma decisão pendente</span></div>';
@@ -774,10 +778,10 @@ function midia(){var c=MIDIA_D.c,t=function(k){return c.reduce(function(s,x){ret
  return h}
 
 R.agenda=function(){var raf=S.perfil==='rafael',pode=S.perfil==='caio'||S.perfil==='nayara';
- var l=S.agenda.filter(function(a){return !raf||a.avisar.indexOf('Rafael')>=0});
+ var l=agL().filter(function(a){return !raf||doRaf(a)});
  var h=head('Agenda',raf?'Seus compromissos e gravações da semana.':'Compromissos e gravações da semana. Ao mudar um horário, o Hub lista quem precisa ser avisado.');
  var C='<div class="card"><h2>Semana de '+semana(11)+'</h2><div class="stack">'+DIAS.map(function(d,i){var x=l.filter(function(a){return a.dia===i}).sort(porHora);
-  return '<div><div class="muted" style="font-size:13px;margin-bottom:6px">'+d+(i===HOJE?' · <span class="prazo hoje">hoje</span>':'')+'</div>'+(x.length?'<div class="stack" style="gap:6px">'+x.map(function(a){return '<div class="item agl"><b class="prazo">'+a.hora+'</b><span>'+e(a.titulo)+'</span><span class="row"><span class="pill '+(a.tipo==='Gravação'?'info':'')+'">'+a.tipo+'</span>'+(pode?'<button class="btn sm" data-a="remarcar" data-id="'+a.id+'">Mudar horário</button>':'')+'</span></div>'}).join('')+'</div>':'<div class="muted" style="font-size:14px">Sem compromissos.</div>')+'</div>'}).join('')+'</div>'+src('Google Agenda')+'</div>';
+  return '<div><div class="muted" style="font-size:13px;margin-bottom:6px">'+d+(i===HOJE?' · <span class="prazo hoje">hoje</span>':'')+'</div>'+(x.length?'<div class="stack" style="gap:6px">'+x.map(function(a){return '<div class="item agl"><b class="prazo">'+a.hora+'</b><span>'+e(a.titulo)+'</span><span class="row"><span class="pill '+(a.tipo==='Gravação'?'info':'')+'">'+a.tipo+'</span>'+(pode?'<button class="btn sm" data-a="remarcar" data-id="'+a.id+'">Mudar horário</button>':'')+'</span></div>'}).join('')+'</div>':'<div class="muted" style="font-size:14px">Sem compromissos.</div>')+'</div>'}).join('')+'</div>'+src(agL()===GAG?'Google Agenda, leitura real':'Google Agenda',agL()===GAG?GHORA:'')+'</div>';
  if(raf)return h+C;
  return h+'<div class="grid g21">'+C+'<div class="card"><h2>Avisos gerados</h2>'+(S.avisos.length?'<div class="hist">'+S.avisos.map(function(a){return '<div><time>'+e(a.t)+'</time>'+e(a.x)+'</div>'}).join('')+'</div>':'<p class="muted" style="margin:0">Nenhuma mudança de agenda nesta semana.</p>')+'</div></div>'};
 
@@ -824,16 +828,16 @@ R.implantacao=function(){
 // área de prova: o que está lendo uma conta real agora, sempre identificado como conta de teste
 function cCon(nome,conta,k,hr,fal,at,extra){
  var st=!k&&!fal?'<span class="pill">lendo</span>':fal?'<span class="pill warn">indisponível</span>':'<span class="pill ok">conectada</span>';
- return '<div class="card"><div class="cardhead"><h2>'+nome+'</h2>'+st+'</div><div class="row between" style="margin:-4px 0 12px"><span class="muted">'+e(conta)+'</span>'+seloLive(nome,hr)+'</div>'+
+ return '<div class="card"><div class="cardhead"><h2>'+nome+'</h2>'+st+'</div><div class="row between" style="margin:-4px 0 12px"><span class="muted">'+e(conta)+'</span>'+seloLive(nome,hr,/YouTube|Google/.test(nome))+'</div>'+
   (fal?'<p class="prazo hoje" style="margin:0 0 12px">'+(at?'Atualização indisponível desde '+e(at)+'. A equipe foi avisada.':'Ainda sem leitura. A equipe foi avisada.')+'</p>':'')+
   (k?'<div class="grid g3">'+k.map(function(x){return '<div><div class="muted" style="font-size:13px">'+x[0]+'</div><b style="font:500 24px var(--display);font-variant-numeric:tabular-nums">'+x[1]+'</b></div>'}).join('')+'</div>':'')+
   (extra||'')+(hr?'<div class="muted" style="font-size:12px;margin-top:12px">Última leitura: '+e(hr)+'</div>':'')+'</div>'}
 R.conexoes=function(){var pode=S.perfil==='caio'||S.perfil==='nayara',dd=function(h){return (h||'').slice(0,5)};
  var h=head('Conexões','Isto está lendo contas reais agora. Com a sua autorização, cada conexão passa a ler a sua conta.','<a class="btn" href="#implantacao">Roteiro de implantação</a>');
  var ig=cCon('Instagram',IG?'@'+IG.username:'Conta de teste da equipe',IG&&[['Seguidores',num(IG.seguidores)],['Publicações',num(IG.publicacoes)],['Lidas agora',num((IG.posts||[]).length)]],IG&&IG.hora,FALHA.instagram,IG&&dd(IG.hora));
- var yt=cCon('YouTube',YT?YT.handle:'Conta de teste da equipe',YT&&[['Inscritos',num(YT.inscritos)],['Vídeos',num(YT.videos)],['Visualizações',num(YT.visualizacoes)]],YT&&YT.hora,FALHA.youtube,YT&&dd(YT.hora));
+ var yt=cCon('YouTube',YT?YT.handle:'Canal do Rafael',YT&&[['Inscritos',num(YT.inscritos)],['Vídeos',num(YT.videos)],['Visualizações',num(YT.visualizacoes)]],YT&&YT.hora,FALHA.youtube,YT&&dd(YT.hora),YT?'<p class="muted" style="margin:12px 0 0;font-size:13px">'+(YT.analitico?'YouTube Analytics conectado: Início, Resultados e a evolução usam os números reais do canal'+(YTATE?', com dados até '+YTATE:'')+'.':'YouTube Analytics ainda sem leitura: '+e(YT.analiticoErro||'motivo desconhecido'))+'</p>':'');
  var ev=(GAG||[]).slice().sort(porHora);
- var go=cCon('Google Agenda e Drive','Agenda da conta de teste da equipe',GAG&&[['Eventos nesta semana',num(ev.length)],['Pastas por produção',num(S.prods.filter(function(p){return p.drive}).length)]],GHORA,FALHA.google,dd(GHORA),
+ var go=cCon('Google Agenda e Drive','Agenda e Drive da conta conectada',GAG&&[['Eventos nesta semana',num(ev.length)],['Pastas por produção',num(S.prods.filter(function(p){return p.drive}).length)]],GHORA,FALHA.google,dd(GHORA),
   ev.length?'<div class="stack" style="gap:6px;margin-top:12px">'+ev.slice(0,4).map(function(a){return '<div class="item agl"><b class="prazo">'+rot(a.dia)+'</b><span>'+e(a.titulo)+' · '+e(a.hora)+'</span>'+(pode&&a.duracao!==null?'<button class="btn sm" data-a="remarcar" data-id="'+a.id+'">Mudar horário</button>':'<span></span>')+'</div>'}).join('')+'</div>':'');
  var F=LEADS?funil():null;
  var fo=cCon('Formulário do site','Inscrições do programa de ligações',F&&[['Visitas em 90 dias',num(F.v)],['Inscrições',num(F.e)],['Conversão',F.c]],LHORA,false,'',
@@ -988,8 +992,27 @@ function fmt(s,v){if(v==null||isNaN(v))return '—';var u=s.un;
 function evoCur(k,c){var s=EVO[k];if(!s||c==null||isNaN(c)||s.cur===c)return;var l=s.w[NW-1];
  if(s.mini||!(l>0)||!(c>0))s.w[NW-1]=c;else{var f=c/l;s.w=s.w.map(function(x){return s.un==='n'||s.un==='rs'?Math.round(x*f):Math.round(x*f*10)/10})}s.cur=c}
 // lançamentos manuais (WhatsApp e LinkedIn) entram como o ponto da semana atual
+try{aplicarYT(JSON.parse(localStorage.getItem(KEY+'-con-youtube')||'null'))}catch(x){}
 var LANC={WhatsApp:['wa.main','wa.alc','wa.enc','wa.pub'],LinkedIn:['li.main','li.k0','li.k1']};
 function lancs(){return S.lanc||(S.lanc=[{canal:'WhatsApp',sem:semana(10),q:'Caio',t:'Seg 07, 09:15',v:{'wa.main':18090,'wa.alc':9840,'wa.enc':412,'wa.pub':6}},{canal:'LinkedIn',sem:semana(10),q:'Caio',t:'Seg 07, 09:22',v:{'li.main':74210,'li.k0':241000,'li.k1':3980}}])}
+// YouTube Analytics: troca as séries de demonstração do canal pelas reais. As "semanas" do canal são os 7 dias que terminam
+// no último dia com dados (o Analytics atrasa uns 2 dias), para a semana em curso não aparecer vazia.
+var YTATE;
+function aplicarYT(d){var a=d&&d.analitico;if(!a||!a.dias||!a.dias.length||!EVO['yt.main'])return false;
+ var fim=Date.parse(a.dias[a.dias.length-1][0]),V=[],Hm=[],G=[],i;for(i=0;i<NW;i++){V.push(0);Hm.push(0);G.push(0)}
+ a.dias.forEach(function(r){var i=NW-1-Math.floor((fim-Date.parse(r[0]))/(7*864e5));if(i>=0){V[i]+=+r[1]||0;Hm[i]+=+r[2]||0;G[i]+=(+r[3]||0)-(+r[4]||0)}});
+ Hm=Hm.map(function(m){return Math.round(m/60)});
+ var I=[d.inscritos||0];for(i=NW-1;i>0;i--)I.unshift(I[0]-G[i]);
+ YTATE=dt(iso(fim)).slice(0,5);var f='YouTube Analytics, dados até '+YTATE,m=MET.YouTube;
+ [['yt.main',I],['yt.k0',V],['yt.k1',Hm]].forEach(function(x){var s=EVO[x[0]];if(!s)return;s.w=x[1];s.f=f;s.cur=x[1][NW-1];s.mini=false});
+ var pc=function(v){return v==null?'—':(+v).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%'},vr=V[NW-1]-V[NW-2],top=(a.top||[])[0];
+ m.f=f;m.s=I.slice(-12);
+ m.k=[['Visualizações nos últimos 7 dias',V[NW-1],V[NW-2]],['Horas assistidas nos últimos 7 dias',Hm[NW-1],Hm[NW-2]],['Retenção média em 28 dias',pc(a.retencao),null]];
+ m.c=['Mais vistos em 28 dias','Formato','Visualizações','Horas assistidas','Retenção'];
+ m.p=(a.top||[]).map(function(t){return [t.titulo,t.segundos==null?'—':t.segundos<=180?'Shorts':'Vídeo longo',num(t.views),num(Math.round(t.minutos/60)),pc(t.retencao)]});
+ m.l=[(V[NW-2]?'As visualizações '+(vr>=0?'subiram ':'caíram ')+pc(Math.abs(vr)/V[NW-2]*100)+' nos últimos 7 dias, para '+num(V[NW-1])+'.':'O canal teve '+num(V[NW-1])+' visualizações nos últimos 7 dias.'),
+  (G[NW-1]>=0?'O canal ganhou ':'O canal perdeu ')+pl(Math.abs(G[NW-1]),'inscrito','inscritos')+' líquidos nos últimos 7 dias.'].concat(top?['O vídeo mais visto em 28 dias foi "'+top.titulo+'", com '+num(top.views)+' visualizações.']:[]);
+ return true}
 function evoSync(){lancs().forEach(function(l){if(l.sem!==semana(11))return;Object.keys(l.v).forEach(function(k){if(EVO[k]){EVO[k].w[NW-1]=l.v[k];EVO[k].cur=l.v[k]}});if(l.canal==='LinkedIn'&&l.v['li.main'])MET.LinkedIn.s[11]=l.v['li.main']})}
 
 function wkD(i){return new Date(SEG0-(NW-1-i)*7*864e5)}
@@ -1080,7 +1103,7 @@ function relTexto(){var I=ind(),t='Relatório da semana de '+semana(11)+'\n\nDEC
  '\n\nNÚMEROS (semana | 4 semanas | 12 meses)\n'+relLinhas().map(function(l){return '- '+l.s.canal+', '+l.s.nome.toLowerCase()+': '+fmt(l.s,l.agora)+' | '+pv(l.s,l.sem[0],l.sem[1])+' | '+pv(l.s,l.mes[0],l.mes[1])+' | '+pv(l.s,l.ano[0],l.ano[1])}).join('\n')+
  '\n\nALERTAS\n'+(alertas().map(function(a){return '- '+a.txt}).join('\n')||'- Nenhum indicador fora do normal.')+
  '\n\nOPERAÇÃO\n- Eventos: '+pl(I.qualif.length,'convite em qualificação','convites em qualificação')+', '+total(I.negoc)+' em negociação, '+total(I.aprov)+' aprovados.\n- Programa de ligações: '+pl(I.autP.length,'autorização pendente','autorizações pendentes')+'.\n- Produção: '+pl(I.fila.length,'corte aguardando aprovação','cortes aguardando aprovação')+', '+pl(I.falhas.length,'falha de postagem','falhas de postagem')+'.\n- Administrativo: '+pl(I.atras.length,'pagamento em atraso','pagamentos em atraso')+'.'+
- '\n\nAGENDA ATÉ DOMINGO\n'+(S.agenda.filter(function(a){return a.dia>=HOJE&&a.dia<=6}).sort(porHora).map(function(a){return '- '+(a.dia===HOJE?'Hoje':rot(a.dia))+', '+a.hora+': '+a.titulo}).join('\n')||'- Sem compromissos.');return t}
+ '\n\nAGENDA ATÉ DOMINGO\n'+(agL().filter(function(a){return a.dia>=HOJE&&a.dia<=6}).sort(porHora).map(function(a){return '- '+(a.dia===HOJE?'Hoje':rot(a.dia))+', '+a.hora+': '+a.titulo}).join('\n')||'- Sem compromissos.');return t}
 R.relatorio=function(){var I=ind(),L=relLinhas(),al=alertas(),cfg=S.rel||(S.rel={dia:'Segunda',hora:'08:00',canal:'E-mail e WhatsApp'}),pode=S.perfil==='caio';
  var h=head('Relatório da semana','Semana de '+semana(11)+'. O Hub monta este relatório sozinho, a partir do que já está registrado.','<button class="btn sm" data-a="copiar" data-t="rel-txt">Copiar em texto</button>');
  h+='<div class="card" style="margin-bottom:16px"><div class="cardhead"><h2>Envio automático</h2><span class="selo" title="Nesta demonstração o envio não acontece. Na versão final, o Hub envia no dia e na hora escolhidos.">na versão final o Hub envia sozinho</span></div><div class="row"><span>Enviar ao Rafael e ao Caio toda</span>'+
