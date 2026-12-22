@@ -443,7 +443,6 @@ function e(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return 
 function brl(v){return v?'R$\u00a0'+Number(v).toLocaleString('pt-BR'):'Sem cachê'}
 function dt(s){if(!s)return '—';var p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
 function hm(d){return String(d.getHours()).padStart(2,'0')+'h'+String(d.getMinutes()).padStart(2,'0')}
-// a demonstração vive na terça 15/12; só o horário é o de agora
 function agora(){var d=new Date();return DIAS[HOJE]+', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function quem(){return PERFIS[S.perfil]}
 function by(arr,id){for(var i=0;i<arr.length;i++)if(arr[i].id===id)return arr[i];return null}
@@ -473,7 +472,8 @@ function integra(nome,ok){var k=nome.split('?')[0],ls=KEY+'-con-'+k;
  .catch(function(er){console.error(k,er);FALHA[k]=true;try{var l=JSON.parse(localStorage.getItem(ls)||'null');if(l)ok(l)}catch(x){}})
  .then(function(){if(S&&cur==='conexoes')render()})}
 function puxarIG(){integra('instagram',function(d){IG=d;IG.hora=hora(d.atualizado)})}
-function puxarYT(){integra('youtube',function(d){YT=d;YT.hora=hora(d.atualizado);if(aplicarYT(d)&&S)render()})}
+function puxarYT(){integra('youtube',function(d){YT=d;YT.hora=hora(d.atualizado);if((aplicarYT(d)||ytTotal(d))&&S)render()})}
+function ytTotal(d){if(!d||!(d.inscritos>0)||!EVO['yt.main'])return false;MET.YouTube.s[11]=d.inscritos;evoCur('yt.main',d.inscritos);return true}
 function puxarGoogle(){integra('google?acao=agenda&de='+iso(SEG0)+'&ate='+iso(SEG0+14*864e5),function(d){GHORA=hora(d.atualizado);
  GAG=d.eventos.map(function(x){return {id:'G-'+x.id,gid:x.id,g:true,dia:Math.round((Date.parse(x.data)-SEG0)/864e5),hora:x.hora||'Dia todo',duracao:x.duracao,titulo:x.titulo,tipo:'Google Agenda',avisar:x.convidados,atualizado:d.atualizado}}).filter(function(x){return x.dia>=0&&x.dia<14})});if(S&&!FALHA.google)render()}
 function ag(){return S.agenda.concat(GAG||[])}
@@ -809,7 +809,7 @@ R.implantacao=function(){
   ['Fase 4','Automação supervisionada','Cortes gerados por IA entram na fila de aprovação e são publicados por canal depois de validada a qualidade.','Um bruto real vira corte aprovado e publicado em canal autorizado, com uma exceção encaminhada à equipe.',false]];
  var I=[
   ['Instagram, perfil e publicações','Seguidores e publicações','Autorização da sua conta pela Meta','Lê conta de teste'],
-  ['YouTube','Inscritos, visualizações e vídeos','Autorização do seu canal','Lê conta de teste'],
+  ['YouTube','Inscritos, visualizações e vídeos','Autorização do seu canal para o YouTube Analytics','Lê o canal real'],
   ['Google Agenda e Drive','Compromissos, pastas e arquivos','Autorização da conta Google da operação','Lê conta de teste'],
   ['Formulário do site','Inscrições e a origem de cada visita','Publicar o formulário no seu domínio','Lê conta de teste'],
   ['Opus Clip','Cortes editados entram na fila de aprovação','Plano pago da Opus para publicar','Lê conta de teste'],
@@ -820,7 +820,7 @@ R.implantacao=function(){
   ['LinkedIn','Crescimento, impressões e interações','Prova técnica; registro manual enquanto isso','Prevista'],
   ['Publicação automática','Instagram, YouTube, TikTok e LinkedIn','Validação por canal e por tipo de conta','Prevista']];
  var h=head('Roteiro de implantação','O que é simulado, o que já lê contas reais e o que depende da sua autorização.','<a class="btn" href="#conexoes">Ver conexões</a>');
- h+='<div class="card" style="margin-bottom:16px"><h2>O que você viu funcionar hoje</h2><div class="grid g3"><div class="item"><b>Registros e fluxos</b><div class="muted">Convites, decisões, inscrições, peças, tarefas e pagamentos são criados e alterados de verdade neste ambiente.</div></div><div class="item"><b>Números dos canais</b><div class="muted">São dados de demonstração, com selo em cada cartão. As leituras ao vivo das contas de teste estão em Conexões.</div></div><div class="item"><b>Publicação e avisos</b><div class="muted">Simulados. Mostram o comportamento previsto, incluindo o tratamento de falhas.</div></div></div></div>';
+ h+='<div class="card" style="margin-bottom:16px"><h2>O que você viu funcionar hoje</h2><div class="grid g3"><div class="item"><b>Registros e fluxos</b><div class="muted">Convites, decisões, inscrições, peças, tarefas e pagamentos são criados e alterados de verdade neste ambiente.</div></div><div class="item"><b>Números dos canais</b><div class="muted">São dados de demonstração, com selo em cada cartão. As leituras ao vivo das contas conectadas estão em Conexões.</div></div><div class="item"><b>Publicação e avisos</b><div class="muted">Simulados. Mostram o comportamento previsto, incluindo o tratamento de falhas.</div></div></div></div>';
  h+='<div class="grid g2" style="margin-bottom:16px">'+F.map(function(f){return '<div class="card"><div class="phase '+(f[4]?'':'next')+'"><div class="row between"><span class="pill '+(f[4]?'ok':'')+'">'+f[0]+'</span>'+(f[4]?'<span class="muted" style="font-size:13px">demonstrada neste ambiente</span>':'')+'</div><h2 style="margin:8px 0 6px">'+f[1]+'</h2><p style="margin:0 0 10px">'+f[2]+'</p><div class="muted" style="font-size:14px"><b style="color:var(--text)">Critério de aceite:</b> '+f[3]+'</div></div></div>'}).join('')+'</div>';
  h+='<div class="card"><h2>Fontes e o que cada uma exige</h2><div class="tablewrap"><table><thead><tr><th>Fonte</th><th>O que entra no Hub</th><th>Depende de</th><th>Situação</th></tr></thead><tbody>'+I.map(function(r){return '<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td>'+r[2]+'</td><td><span class="pill '+(r[3]==='Prevista'?'':'info')+'">'+r[3]+'</span></td></tr>'}).join('')+'</tbody></table></div></div>';
  return h};
@@ -930,7 +930,7 @@ var A={
  enviar:function(d){var o=by(S.ops,d.id);if(!o||o.faltam.length)return;o.etapa=2;delete o.dec;delete o.pedido;log(o,'Agenda verificada. Enviado para decisão do Rafael.');save();render();fichaOp(o.id);toast('Enviado. O Rafael recebe o contexto e o prazo no celular.')},
  nota:function(d){var o=by(S.ops,d.id),v=$('nota-op').value.trim();if(!o||!v)return;log(o,v);save();fichaOp(o.id);toast('Nota registrada no histórico.')},
  aut:function(d){var i=by(S.insc,d.id);if(!i)return;i.aut='recebida';save();render();fichaInsc(i.id);toast('Autorização de '+i.nome+' marcada como recebida.')},
- lavanca:function(d){var i=by(S.insc,d.id);if(!i||i.etapa>=5)return;if(i.etapa===2&&i.aut!=='recebida')return;i.etapa++;if(i.etapa===2&&!i.horario){i.horario='Qui 17, 16:20';i.episodio='Ep. 42'}if(i.etapa===4&&!i.corte)i.corte='FH-0415';save();render();fichaInsc(i.id);toast(i.nome+' avançou para '+LIG[i.etapa]+'.')},
+ lavanca:function(d){var i=by(S.insc,d.id);if(!i||i.etapa>=5)return;if(i.etapa===2&&i.aut!=='recebida')return;i.etapa++;if(i.etapa===2&&!i.horario){i.horario=rot(HOJE+2)+', 16:20';i.episodio='Ep. 42'}if(i.etapa===4&&!i.corte)i.corte='FH-0415';save();render();fichaInsc(i.id);toast(i.nome+' avançou para '+LIG[i.etapa]+'.')},
  aprovar:function(d){var p=by(S.pecas,d.id);if(!p||S.perfil!=='caio')return;p.st=3;mover(p,'04_Aprovados');save();render();toast(p.id+' aprovada na versão '+p.versao+'.')},
  ajuste:function(d){var p=by(S.pecas,d.id);if(!p||S.perfil!=='caio')return;p.st=1;p.versao++;p.resp='Editor de cortes';save();render();toast(p.id+' voltou para edição. O editor foi avisado.')},
  pavanca:function(d){var p=by(S.pecas,d.id);if(!p||p.st>=5)return;p.st++;if(p.st===5)p.link=(p.canal==='YouTube'?'youtube.com/watch?v=':p.canal==='LinkedIn'?'linkedin.com/posts/':'instagram.com/reel/')+'demo-'+p.id.slice(3);save();render();toast(p.id+': '+PECA[p.st]+(p.st===5?'. Link registrado no Hub.':'.'))},
@@ -992,9 +992,9 @@ function fmt(s,v){if(v==null||isNaN(v))return '—';var u=s.un;
 function evoCur(k,c){var s=EVO[k];if(!s||c==null||isNaN(c)||s.cur===c)return;var l=s.w[NW-1];
  if(s.mini||!(l>0)||!(c>0))s.w[NW-1]=c;else{var f=c/l;s.w=s.w.map(function(x){return s.un==='n'||s.un==='rs'?Math.round(x*f):Math.round(x*f*10)/10})}s.cur=c}
 // lançamentos manuais (WhatsApp e LinkedIn) entram como o ponto da semana atual
-try{aplicarYT(JSON.parse(localStorage.getItem(KEY+'-con-youtube')||'null'))}catch(x){}
+try{var yc=JSON.parse(localStorage.getItem(KEY+'-con-youtube')||'null');aplicarYT(yc)||ytTotal(yc)}catch(x){}
 var LANC={WhatsApp:['wa.main','wa.alc','wa.enc','wa.pub'],LinkedIn:['li.main','li.k0','li.k1']};
-function lancs(){return S.lanc||(S.lanc=[{canal:'WhatsApp',sem:semana(10),q:'Caio',t:'Seg 07, 09:15',v:{'wa.main':18090,'wa.alc':9840,'wa.enc':412,'wa.pub':6}},{canal:'LinkedIn',sem:semana(10),q:'Caio',t:'Seg 07, 09:22',v:{'li.main':74210,'li.k0':241000,'li.k1':3980}}])}
+function lancs(){return S.lanc||(S.lanc=[{canal:'WhatsApp',sem:semana(10),q:'Caio',t:rot(-7)+', 09:15',v:{'wa.main':18090,'wa.alc':9840,'wa.enc':412,'wa.pub':6}},{canal:'LinkedIn',sem:semana(10),q:'Caio',t:rot(-7)+', 09:22',v:{'li.main':74210,'li.k0':241000,'li.k1':3980}}])}
 // YouTube Analytics: troca as séries de demonstração do canal pelas reais. As "semanas" do canal são os 7 dias que terminam
 // no último dia com dados (o Analytics atrasa uns 2 dias), para a semana em curso não aparecer vazia.
 var YTATE;
@@ -1087,7 +1087,9 @@ function abaWhats(nome){var c=nome,ks=LANC[c],pode=S.perfil==='caio',l=lancs().f
 function tabLanc(c,l,pode){var ks=LANC[c];return '<div class="card" style="margin-top:16px"><div class="cardhead"><h2>Lançamentos semanais</h2>'+(pode?'<button class="btn sm pri" data-a="lancar" data-v="'+c+'">Lançar esta semana</button>':'<span class="muted" style="font-size:13px">A coordenação lança os números</span>')+'</div><div class="tablewrap"><table><thead><tr><th>Semana</th>'+ks.map(function(k){return '<th class="num">'+e(EVO[k].nome)+'</th>'}).join('')+'<th>Quem lançou</th></tr></thead><tbody>'+
   (l.map(function(x){return '<tr><td><b>'+e(x.sem)+'</b></td>'+ks.map(function(k){return '<td class="num">'+(x.v[k]==null?'—':fmt(EVO[k],x.v[k]))+'</td>'}).join('')+'<td>'+e(x.q)+' · '+e(x.t)+'</td></tr>'}).join('')||'<tr><td colspan="'+(ks.length+2)+'" class="muted">Nenhum lançamento ainda.</td></tr>')+'</tbody></table></div></div>'}
 var FUN=[['Programa de ligações',['ig.k0','site.main','lig.insc','lig.grav','prod.cort'],['Alcance no Instagram','Visitas ao site','Inscrições no programa','Ligações gravadas','Cortes publicados']],['Eventos',['op.conv','op.ace','op.val'],['Convites recebidos','Convites aceitos','Valor fechado']]];
-var CONT=[['Aposentadoria aos 40','Instagram · Reels','08/12',410000,2140,61,1],['Investir ou abrir um negócio','Instagram · Reels','10/12',295000,1380,38,0],['Ligação 41: dívida no cartão','YouTube · episódio','09/12',18400,210,44,0],['Três erros com o cartão','Instagram · Carrossel','11/12',107400,420,9,0],['O que muda no crédito em 2027','WhatsApp · Furla News','12/12',9100,96,4,1],['Relacionamento e confiança','LinkedIn · artigo','07/12',64200,310,2,2]];
+// data de cada publicação, em dias antes de hoje
+function haDias(k){return dt(iso(Date.parse(HOJED)-k*864e5)).slice(0,5)}
+var CONT=[['Aposentadoria aos 40','Instagram · Reels',haDias(7),410000,2140,61,1],['Investir ou abrir um negócio','Instagram · Reels',haDias(5),295000,1380,38,0],['Ligação 41: dívida no cartão','YouTube · episódio',haDias(6),18400,210,44,0],['Três erros com o cartão','Instagram · Carrossel',haDias(4),107400,420,9,0],['O que muda no crédito em 2027','WhatsApp · Furla News',haDias(3),9100,96,4,1],['Relacionamento e confiança','LinkedIn · artigo',haDias(8),64200,310,2,2]];
 function abaFunil(){evoSync();var J=janela();
  var h='<div class="card" style="margin-bottom:16px">'+filtros(false).replace(/<label class="evf"><span>Agrupar por[\s\S]*?<\/label>/,'')+'<p class="muted" style="margin:10px 0 0;font-size:13px">Cada passo mostra o total da janela, a taxa em relação ao passo anterior e a variação contra o '+cmpRot()+'.</p></div><div class="grid g2">';
  FUN.forEach(function(f){var ant=null;h+='<div class="card"><h2>'+f[0]+'</h2><div class="stack" style="gap:8px">'+f[1].map(function(k,i){var s=EVO[k];if(!s)return '';var v=agg(s,J.a,J.b),p=J.ok?agg(s,J.a-J.n,J.b-J.n):null,tx=ant&&s.un==='n'?(v/ant*100):null;var r='<button class="funil" data-a="evo" data-k="'+k+'"><span class="fb" style="width:'+Math.max(8,100-i*(f[1].length>3?18:28))+'%"><b>'+f[2][i]+'</b><span>'+fmt(s,v)+'</span></span><span class="ft">'+(tx!=null?'<span class="muted">'+(k==='prod.cort'?(tx/100).toLocaleString('pt-BR',{maximumFractionDigits:1})+' cortes por ligação gravada':tx.toLocaleString('pt-BR',{maximumFractionDigits:tx<1?2:1})+'% do passo anterior')+'</span>':'<span class="muted">'+(i?'&nbsp;':'entrada do funil')+'</span>')+dv(s,v,p)+'</span></button>';ant=s.un==='n'?v:null;return r}).join('')+'</div>'+src('Registros do Hub e redes')+'</div>'});
